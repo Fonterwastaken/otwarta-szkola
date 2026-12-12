@@ -87,3 +87,23 @@ class GradeColumns(unittest.TestCase):
         col=next(x for x in s['grade_columns'] if x['id']==result['column_id'])
         command(s,u,'publish_grades',dict(group_id=q['group_id'],subject_id=q['subject_id']))
         self.assertEqual(col['version'],2)
+
+    def test_published_column_metadata_correction_is_explicit_atomic_and_audited(self):
+        from server import DomainError
+        from copy import deepcopy
+        s=upgrade(seed());u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'])
+        cid=command(s,u,'create_grade_column',dict(group_id=q['group_id'],subject_id=q['subject_id'],title='Test',weight=1,kind='numeric'))['column_id']
+        command(s,u,'column_results',dict(column_id=cid,version=1,rows=[dict(student_id=q['student_ids'][0],value=5)]))
+        command(s,u,'publish_grade_column',dict(column_id=cid,version=2))
+        col=next(x for x in s['grade_columns'] if x['id']==cid)
+        payload=dict(column_id=cid,version=3,title='Korekta nazwy',weight=2,confirm_published=True,published_count=1,reason='Błędna waga')
+        for change in ({'confirm_published':False},{'reason':''},{'published_count':0},{'version':2}):
+            before=deepcopy(s)
+            with self.assertRaises(DomainError):command(s,u,'column_metadata',{**payload,**change})
+            self.assertEqual(s,before)
+        command(s,u,'column_metadata',payload)
+        g=next(x for x in s['grades'] if x.get('column_id')==cid)
+        self.assertEqual((g['title'],g['weight'],g['value'],g['published']),(payload['title'],2,5,True))
+        self.assertEqual(col['version'],4)
+        self.assertTrue(any(x.get('action')=='column_metadata_previous' and x.get('reason')==payload['reason'] for x in s['audit']))
+        self.assertTrue(any(x.get('action')=='grade_previous' and x.get('reason')==payload['reason'] for x in s['audit']))
