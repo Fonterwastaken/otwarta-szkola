@@ -122,6 +122,16 @@ def run(engine, output, axe_path=None):
                     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), role
                     capture(role+'-320-dark-large')
                     p.evaluate("document.documentElement.dataset.large='false';document.documentElement.dataset.theme='light'")
+                    # A newly configured school or empty account must be usable without fixtures.
+                    # Keep actual role and person identity; change only the browser projection.
+                    p.evaluate("""()=>{window.qaSavedState=S;window.qaSavedPage=page;window.qaSavedClassView=classView;S={...S};for(const k of ['schedule','schedule_history','requirements','grades','grade_columns','lessons','assessments','groups','classifications','materials','school_tasks','learning_progress','notifications','messages','requests','documents','personal_tasks','teaching_assignments','substitutions','absences','next_school_lessons'])S[k]=[];classView='journal'}""")
+                    for id in routes:
+                        p.set_viewport_size({'width':320,'height':844})
+                        p.evaluate("(id)=>{page=id;render()}",id)
+                        expect(p.locator('h1')).to_be_visible()
+                        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), (engine,role,id,'empty')
+                        report['views'].append({'route':role+'-'+id+'-empty','width':320,'scroll':p.evaluate('document.documentElement.scrollWidth')})
+                    p.evaluate("S=window.qaSavedState;page=window.qaSavedPage;classView=window.qaSavedClassView;render()")
                 switch('teacher')
                 route('messages')
                 p.locator('[data-action=new-message]').click()
