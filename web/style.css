@@ -276,3 +276,16 @@ html{scrollbar-gutter:stable}
  .record-name{min-height:44px}
 }
 @media(max-width:380px){.subject-panel-head{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.subject-average{text-align:left}.subject-score{white-space:nowrap;word-break:normal}}
+
+@media(max-width:900px){
+ .subject-open{grid-template-columns:30px minmax(0,1fr) max-content 18px}
+ .subject-open .subject-score{min-width:49px;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+ .record-person .avatar{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+ .record-panel .records-table td:nth-child(2):before{content:'Nr '}
+}
+@media(max-width:380px){
+ .subject-panel-head{align-items:start}
+ .subject-panel-head h2{max-width:none}
+ .subject-panel-head p{max-width:none}
+ .subject-open{column-gap:7px}
+}
