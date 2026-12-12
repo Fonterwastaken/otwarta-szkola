@@ -87,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build free preview image
-        run: docker build -f Dockerfile.free -t skedio-free-ci .
+        run: docker build -f Dockerfile.free --build-arg SKEDIO_RELEASE_SHA="$GITHUB_SHA" -t skedio-free-ci .
       - name: Launch bounded preview
         run: |
           docker run -d --name skedio-free-ci --memory=512m --cpus=1 --pids-limit=64 -e RENDER_EXTERNAL_HOSTNAME=skedio-test.onrender.com -p 127.0.0.1:10000:10000 skedio-free-ci
@@ -95,7 +95,7 @@ jobs:
             if curl -fsS http://127.0.0.1:10000/api/ready; then break; fi
             sleep 2
           done
-          python3 deploy/free_smoke.py http://127.0.0.1:10000 --origin https://skedio-test.onrender.com
+          python3 deploy/free_smoke.py http://127.0.0.1:10000 --origin https://skedio-test.onrender.com --expected-sha "$GITHUB_SHA"
       - name: Cleanup
         if: always()
         run: docker rm -f skedio-free-ci || true
