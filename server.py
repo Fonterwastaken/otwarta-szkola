@@ -122,6 +122,13 @@ def projection(s,u):
     if u['role'] in ('student','parent'):
         v['school_tasks']=[{**x,'student_ids':[sid for sid in x['student_ids'] if sid in task_ids]} for x in v['school_tasks']]
     v['learning_progress']=[x for x in s.get('learning_progress',[]) if u['role']=='student' and x['student_id']==u.get('student_id')]
+    allowed={x['id'] for x in v['contacts']};v['contact_groups']=[]
+    if u['role'] in ('teacher','director','secretary'):
+        for g in v['groups']:
+            members=set(g['student_ids'])
+            for role,label in [('student','Uczniowie'),('parent','Opiekunowie')]:
+                recipients=[x['id'] for x in s['users'] if x['id'] in allowed and x['role']==role and (x.get('student_id') in members or members.intersection(x.get('children',[])))]
+                if recipients and len(recipients)<=20:v['contact_groups'].append({'name':g['name']+' · '+label,'ids':recipients})
     v['grade_columns']=[x for x in s.get('grade_columns',[]) if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id') and can_teach(s,u,x['group_id'],x['subject_id'])]
     v['teaching_assignments']=[{k:x[k] for k in ('group_id','subject_id','student_ids')} for x in s['requirements'] if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id')]
     from attachments import project_attachments,binary_enabled
@@ -337,14 +344,21 @@ def command(s,u,a,d,*,grade_column=None):
             s['assessments'].append(row)
     elif a=='send_message':
         allowed={x['id'] for x in projection(s,u)['contacts']};to=d.get('to');
+        title=d.get('title');
         if d.get('thread_id'):
             thread=[m for m in s['messages'] if m.get('thread_id',m['id'])==d['thread_id'] and (m['from']==u['id'] or u['id'] in m['to'])];require(thread,'Nie znaleziono wątku');participants={v for m in thread for v in [m['from'],*m['to']]};allowed&=participants
-        require(isinstance(to,list) and 1<=len(to)<=20 and set(to)<=allowed,'Niedozwolony odbiorca');s['messages'].append({'id':uid(),'from':u['id'],'to':list(set(to)),'title':txt(d.get('title')),'body':txt(d.get('body'),5000),'date':today(),'read_by':[],'kind':'announcement' if r=='director' and d.get('kind')=='announcement' else 'message','thread_id':d.get('thread_id') or uid()})
+            if not title:title='Re: '+thread[0]['title'].removeprefix('Re: ')[:110]
+        require(isinstance(to,list) and 1<=len(to)<=20 and set(to)<=allowed,'Niedozwolony odbiorca');s['messages'].append({'id':uid(),'from':u['id'],'to':list(set(to)),'title':txt(title),'body':txt(d.get('body'),5000),'date':today(),'read_by':[],'kind':'announcement' if r=='director' and d.get('kind')=='announcement' else 'message','thread_id':d.get('thread_id') or uid()})
         from attachments import add_attachments
         add_attachments(s,s['messages'][-1],d.get('attachments',[]))
     elif a=='download_attachment':
         from attachments import download_attachment
         return download_attachment(s,u,d.get('id'))
+    elif a=='read_thread':
+        rows=[m for m in s['messages'] if m.get('thread_id',m['id'])==d.get('id') and (m['from']==u['id'] or u['id'] in m['to'])]
+        require(rows,'Nie znaleziono wątku')
+        for m in rows:
+            if u['id'] in m['to'] and u['id'] not in m['read_by']:m['read_by'].append(u['id'])
     elif a=='read_message':
         m=find(s['messages'],d.get('id'));require(u['id'] in m['to']);
         if u['id'] not in m['read_by']: m['read_by'].append(u['id'])
@@ -376,7 +390,7 @@ def command(s,u,a,d,*,grade_column=None):
     elif a=='substitute':
         require(r=='director');q=find(s['substitutions'],d.get('id'));require(q['status']=='draft' or d.get('correct') is True and d.get('revision')==s['revision'],'Zmiana już opublikowana — wymagana aktualna korekta');p=plan_record(s,q['plan_id']);require(within_year(s,q['date']) and not day_exception(s,q['date']),'Dzień bez zajęć');cancelled=d.get('cancelled') is True;t=d.get('teacher_id');require(cancelled or t in {x['id'] for x in candidates(s,p,q['date'])},'Nauczyciel niedostępny lub bez kwalifikacji');require(not any(l['plan_id']==p['id'] and l['date']==q['date'] for l in s['lessons']),'Lekcja ma już dokumentację');previous=q.get('teacher_id');
         if q['status']=='published':s['audit'].append({'id':uid(),'actor':u['id'],'action':'substitution_previous','record':copy.deepcopy(q),'at':today()})
-        q.update(teacher_id=p['teacher_id'] if cancelled else t,cancelled=cancelled,status='published');receivers=[x['id'] for x in s['users'] if x.get('teacher_id') in {v for v in (t,p['teacher_id'],previous) if v is not None} or x.get('student_id') in p['student_ids'] or set(x.get('children',[]))&set(p['student_ids'])];s['messages'].append({'id':uid(),'from':u['id'],'to':receivers,'title':'Zmiana planu','body':f"{q['date']} · {p['group_id']} · {'Odwołanie' if cancelled else 'Zastępstwo'}",'date':today(),'read_by':[],'kind':'announcement'})
+        q.update(teacher_id=p['teacher_id'] if cancelled else t,cancelled=cancelled,status='published');receivers=[x['id'] for x in s['users'] if x.get('teacher_id') in {v for v in (t,p['teacher_id'],previous) if v is not None} or x.get('student_id') in p['student_ids'] or set(x.get('children',[]))&set(p['student_ids'])];s['messages'].append({'id':uid(),'from':u['id'],'to':receivers,'title':'Zmiana planu','body':f"{q['date']} · {p['group_id']} · {'Odwołanie' if cancelled else 'Zastępstwo'}",'date':today(),'read_by':[],'kind':'announcement','plan_target':{'id':p['id'],'date':q['date']}})
     elif a in ('organization_report','schedule_diagnostics'):
         require(r=='director');from planning import organization,diagnostics
         return organization(s) if a=='organization_report' else diagnostics(s,d.get('pattern','all'))
