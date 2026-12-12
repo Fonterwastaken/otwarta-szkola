@@ -180,3 +180,6 @@ html{scrollbar-gutter:stable}
 .record-filters>.field{flex:1 1 200px;min-width:0;max-width:340px}
 .record-filters>.field:has(.sk-segments){max-width:400px}
 @media(max-width:900px){.record-filters{gap:8px}.record-filters>.field{flex:1 1 100%;max-width:none}.record-filters>.field:has(.sk-segments){max-width:none}}
+
+.connection-status{position:absolute;top:calc(100% + 6px);right:12px;max-width:min(360px,calc(100vw - 24px));padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);box-shadow:0 6px 18px #00000014;font-size:.82rem;line-height:1.35;pointer-events:none;z-index:5}
+.connection-status[hidden]{display:none}
