@@ -249,3 +249,30 @@ html{scrollbar-gutter:stable}
  .history-row{gap:8px}
 }
 @media(prefers-reduced-motion:reduce){.layout *,.layout *:before,.layout *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Narrow-screen acceptance: preserve semantic table data without squeezing four columns. */
+.mobile-nav .nav-short{display:none}
+@media(max-width:380px),(max-width:900px) and (prefers-contrast:more){
+ .mobile-nav .nav-long{display:none}
+ .mobile-nav .nav-short{display:inline}
+}
+@media(max-width:900px){
+ html[data-large=true] .mobile-nav .nav-long{display:none}
+ html[data-large=true] .mobile-nav .nav-short{display:inline}
+ .mobile-nav button span{overflow-wrap:normal;word-break:normal;white-space:normal}
+ .record-panel .tablewrap{overflow:visible}
+ .record-panel .records-table{width:100%;min-width:0;display:block}
+ .records-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .records-table tbody{display:block;width:100%}
+ .records-table tbody tr:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+ .records-table td{display:block;padding:0;border:0;min-width:0;white-space:normal}
+ .records-table td:first-child{grid-column:1/-1}
+ .records-table td:nth-child(2){grid-column:1;grid-row:2;font-size:.85em;color:var(--sub)}
+ .records-table td:nth-child(2):before{content:'Nr ';color:var(--sub)}
+ .records-table td:nth-child(3){grid-column:1;grid-row:3}
+ .records-table td:nth-child(4){grid-column:2;grid-row:2/4;justify-self:end}
+ .records-table td .tag{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+ .record-person{min-width:0}
+ .record-name{min-height:44px}
+}
+@media(max-width:380px){.subject-panel-head{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.subject-average{text-align:left}.subject-score{white-space:nowrap;word-break:normal}}
