@@ -63,6 +63,24 @@ class Browser(unittest.TestCase):
                             for width in (320,360,430,768,1024,1920):
                                 p.set_viewport_size({'width':width,'height':900})
                                 self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'),role+' '+route+' '+str(width))
+                        if role=='director':
+                            # Synthetic display stress only: no fictitious entries are written to the database.
+                            p.set_viewport_size({'width':1440,'height':1000})
+                            p.locator('.sidebar [data-id=plan]').click()
+                            p.locator('#group').select_option('')
+                            p.evaluate("""()=>{window.savedSchedule=S.schedule;const base=S.schedule[0];if(base){const extra=Array.from({length:32},(_,i)=>({...base,id:'ui-stress-'+i,day:0,slot:0,group_id:'Grupa demonstracyjna '+i+' – długa nazwa'}));S.schedule=[...S.schedule,...extra];render()}}""")
+                            if p.locator('.calendar-slot[data-count]').count():
+                                self.assertTrue(p.locator('.calendar-slot').first.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1"))
+                                self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                                capture('director-dense-plan-desktop')
+                            p.locator('[data-action=calendar-layout][data-id=day]').click()
+                            p.locator('.lesson-list-mobile [data-action=day][data-id="0"]').click()
+                            expect(p.locator('.lesson-list-mobile')).to_be_visible()
+                            p.set_viewport_size({'width':320,'height':900})
+                            self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                            capture('director-dense-plan-mobile')
+                            p.evaluate("S.schedule=window.savedSchedule;calendarLayout='week';render()")
+                            p.set_viewport_size({'width':1440,'height':1000})
                         if role=='teacher':
                             p.set_viewport_size({'width':1440,'height':1000})
                             p.locator('.sidebar [data-id=journal]').click()
