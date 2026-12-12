@@ -14,7 +14,7 @@ class Browser(unittest.TestCase):
             try:
                 with sync_playwright() as pw:
                     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or (None if os.environ.get('CI') else shutil.which('chromium')),args=['--no-sandbox']);page=browser.new_page(viewport={'width':1440,'height':1000});errors=[];page.on('pageerror',lambda e: errors.append(str(e)));
-                    page.goto(f'http://127.0.0.1:{server.server_port}/');page.locator('[data-action=login][data-id=teacher]').click();page.locator('h1').wait_for();page.locator('.sidebar [data-id=grades]').click();page.locator('[data-action=add-grade]').first.click();page.locator('[name=title]').fill('Test przeglądarkowy');page.locator('[name=value]').fill('6');page.locator('#modal-form button[type=submit]').click();page.locator('dialog').wait_for(state='hidden');page.locator('#role').select_option('student');expect(page.locator('h1')).to_contain_text('Cześć,');page.locator('.sidebar [data-id=results]').click();page.locator('[data-action=result-tab][data-id=attendance]').click();expect(page.get_by_role('heading',name='Frekwencja ogółem')).to_be_visible();page.locator('[data-action=result-tab][data-id=grades]').click();page.locator('[data-action=subject][data-id=math]').click();self.assertIn('Test przeglądarkowy',page.locator('dialog').inner_text());page.locator('dialog [data-action=close]').first.click()
+                    page.goto(f'http://127.0.0.1:{server.server_port}/');page.locator('[data-action=login][data-id=teacher]').click();page.locator('h1').wait_for();page.locator('.sidebar [data-id=journal]').click();page.locator('[data-action=class-tab][data-id=grades]').click();page.locator('[data-action=add-grade]').first.click();page.locator('[name=title]').fill('Test przeglądarkowy');page.locator('[name=value]').fill('6');page.locator('#modal-form button[type=submit]').click();page.locator('dialog').wait_for(state='hidden');page.locator('#role').select_option('student');expect(page.locator('h1')).to_contain_text('Cześć,');page.locator('.sidebar [data-id=results]').click();page.locator('[data-action=result-tab][data-id=attendance]').click();expect(page.get_by_role('heading',name='Frekwencja ogółem')).to_be_visible();page.locator('[data-action=result-tab][data-id=grades]').click();page.locator('[data-action=subject][data-id=math]').click();self.assertIn('Test przeglądarkowy',page.locator('dialog').inner_text());page.locator('dialog [data-action=close]').first.click()
                     for role in ['parent','director','secretary','admin','teacher2']:
                         page.locator('#role').select_option(role);page.locator(f'#role option[value="{role}"][selected]').wait_for(state='attached');expect(page.locator('#role')).to_have_value(role)
                         for i in range(page.locator('.sidebar .nav button').count()):
@@ -60,6 +60,17 @@ class Browser(unittest.TestCase):
                             p.set_viewport_size({'width':390,'height':844})
                             self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'),role+' '+route+' mobile')
                             capture(role+'-'+route+'-mobile')
+                        if role=='teacher':
+                            p.set_viewport_size({'width':1440,'height':1000})
+                            p.locator('.sidebar [data-id=journal]').click()
+                            for tab in ('grades','assessments','class-attendance','class-materials','class-roster'):
+                                p.set_viewport_size({'width':1440,'height':1000})
+                                p.locator('[data-action=class-tab][data-id="'+tab+'"]').click()
+                                expect(p.locator('h1')).to_be_visible()
+                                capture(role+'-'+tab+'-desktop')
+                                p.set_viewport_size({'width':390,'height':844})
+                                self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'),tab+' mobile')
+                                capture(role+'-'+tab+'-mobile')
                         p.set_viewport_size({'width':1440,'height':1000})
                         p.locator('.sidebar [data-id=today]').click()
                         for width in (320,360,430,768,1024,1920):
@@ -96,7 +107,13 @@ class Browser(unittest.TestCase):
                     p.goto(f'http://127.0.0.1:{server.server_port}/')
                     p.locator('[data-action=login][data-id=teacher]').click()
                     expect(p.locator('.priority-work')).to_be_visible()
-                    p.locator('.sidebar [data-id=grades]').click()
+                    p.locator('.sidebar [data-id=journal]').click()
+                    p.locator('[data-action=class-tab][data-id=grades]').click()
+                    expect(p.locator('.sidebar [data-id=journal]')).to_have_attribute('aria-current','page')
+                    self.assertEqual(p.locator('.sidebar [data-id=grades]').count(),0)
+                    p.locator('.sk-segments:has(#grade-sort) button[data-value=name]').click()
+                    expect(p.locator('#grade-sort')).to_have_value('name')
+                    p.locator('.sk-segments:has(#grade-sort) button[data-value=roster]').click()
                     start=time.monotonic()
                     p.locator('[data-action=add-grade]').first.click()
                     expect(p.locator('dialog.work-drawer')).to_be_visible()
@@ -150,7 +167,11 @@ class Browser(unittest.TestCase):
                     p.keyboard.press('Escape')
                     expect(p.locator('dialog')).to_be_hidden()
                     p.set_viewport_size({'width':1440,'height':1000})
+                    p.locator('.sidebar [data-id=plan]').click()
+                    self.assertTrue(p.locator('.calendar-slot').first.evaluate("(e)=>Math.abs(e.getBoundingClientRect().height-parseFloat(e.style.getPropertyValue('--slot-height')))<2"))
                     p.locator('.sidebar [data-id=journal]').click()
+                    if p.locator('[data-action=class-tab][data-id=journal]').count():
+                        p.locator('[data-action=class-tab][data-id=journal]').click()
                     editable=p.locator('main [data-action=lesson-detail][data-editable=true]')
                     if not editable.count():
                         p.locator('.sidebar [data-id=plan]').click()
@@ -182,6 +203,7 @@ class Browser(unittest.TestCase):
                     expect(p.locator('#modal-title')).to_have_text('Zaplanuj sprawdzian')
                     p.locator('.sk-field-control:has([name=date]) .sk-trigger').click()
                     expect(p.locator('.sk-cal-grid')).to_be_visible()
+                    self.assertTrue(p.locator('.sk-pop:visible').evaluate('(e)=>{const r=e.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1}'))
                     p.locator('.sk-cal-head [data-sk-month="1"]').click()
                     expect(p.locator('.sk-cal-grid button').first).to_be_visible()
                     p.keyboard.press('Escape')
