@@ -283,11 +283,20 @@ def command(s,u,a,d,*,grade_column=None):
         require(d.get('version')==col['version'],'Kolumna została zmieniona. Odśwież dane.')
         grades=[g for g in s['grades'] if g.get('column_id')==col['id']]
         if a=='column_metadata':
-            require(not any(g['published'] for g in grades),'Kolumna zawiera opublikowane oceny')
             title=txt(d.get('title'),120);weight=integer(d.get('weight'),1,10)
+            published=[g for g in grades if g['published']]
+            reason=''
+            if published:
+                require(d.get('confirm_published') is True,'Potwierdź korektę opublikowanych ocen')
+                reason=txt(d.get('reason'),300).strip();require(bool(reason),'Podaj powód korekty')
+                require(d.get('published_count')==len(published),'Liczba opublikowanych ocen zmieniła się')
+                # Published classifications are official decisions, not automatically recalculated.
+                require(weight==col['weight'] or not any(g.get('published') and g.get('subject_id')==col['subject_id'] and g.get('student_id') in {x['student_id'] for x in published} for g in s.get('classifications',[])),'Opublikowano klasyfikację. Zmiana wagi wymaga osobnego rozstrzygnięcia.')
+            if title==col['title'] and weight==col['weight']:return {'column_id':col['id']}
+            s['audit'].append({'id':uid(),'actor':u['id'],'action':'column_metadata_previous','record':copy.deepcopy(col),'reason':reason,'at':datetime.now(timezone.utc).isoformat()})
             col['title']=title;col['weight']=weight
             for g in grades:
-                s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'at':datetime.now(timezone.utc).isoformat()});g['title']=title;g['weight']=weight;g['column_title']=title;g['column_weight']=weight;g['version']+=1
+                s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'reason':reason,'at':datetime.now(timezone.utc).isoformat()});g['title']=title;g['weight']=weight;g['column_title']=title;g['column_weight']=weight;g['version']+=1
         elif a=='publish_grade_column':
             require(any(not g['published'] for g in grades),'Brak szkiców w kolumnie')
             for g in grades:
