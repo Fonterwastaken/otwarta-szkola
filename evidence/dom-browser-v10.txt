@@ -1,0 +1,13 @@
+test_conflict_requires_explicit_choice (test_dom_browser.DOMBrowser.test_conflict_requires_explicit_choice) ... ok
+test_full_ui (test_dom_browser.DOMBrowser.test_full_ui) ... DOM v08 curriculum
+DOM v08 form template
+DOM v08 form submit
+DOM v08 form approvals
+DOM v08 document publication
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 21.921s
+
+OK
+Chromium DOM: 52 desktop routes, 51 mobile routes, message draft recovery, grade roundtrip, linked retake, grading policy, A/B configuration, command search assessment create/edit/cancel, curriculum, custom form, two-stage approval and document publication

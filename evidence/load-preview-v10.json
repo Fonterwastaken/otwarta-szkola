@@ -1,0 +1,12 @@
+{
+  "synthetic_workspaces": 24,
+  "requests": 264,
+  "errors": 0,
+  "seconds": 3.537,
+  "median_ms": 198.9,
+  "p95_ms": 892.8,
+  "max_ms": 1535.4,
+  "isolated_grade_roundtrip": true,
+  "scope": "Local SQLite smoke; not production capacity benchmark",
+  "trusted_proxy_simulation": true
+}

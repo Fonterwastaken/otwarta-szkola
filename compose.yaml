@@ -1,0 +1,41 @@
+# Synthetic staging only. Do not expose this stack publicly or use real student data.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: bootstrap
+      POSTGRES_PASSWORD: ${SKEDIO_BOOTSTRAP_PASSWORD:?Set SKEDIO_BOOTSTRAP_PASSWORD}
+      POSTGRES_DB: skedio
+      SKEDIO_APP_PASSWORD: ${SKEDIO_APP_PASSWORD:?Set SKEDIO_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/10-skedio.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U bootstrap -d skedio']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  app:
+    build:
+      context: .
+      args:
+        FULL: '1'
+    environment:
+      SKEDIO_DATABASE_URL: postgresql://skedio:${SKEDIO_APP_PASSWORD:?Set SKEDIO_APP_PASSWORD}@db:5432/skedio
+    command: [python, server.py, --host, 0.0.0.0, --authenticated-test]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8000:8000'
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://localhost:8000/api/ready", timeout=3)']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+volumes:
+  pgdata:

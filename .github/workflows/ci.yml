@@ -1,0 +1,92 @@
+name: Skedio CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: skedio-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  full-engineering:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci_admin
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: skedio_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci_admin"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y nginx openssl
+      - run: python -m pip install -r requirements-optional.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Create restricted application role
+        run: |
+          PGPASSWORD=ci-only-password psql -h localhost -U ci_admin -d skedio_ci -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE skedio LOGIN PASSWORD 'ci-app-password' NOSUPERUSER NOBYPASSRLS;
+          GRANT CONNECT ON DATABASE skedio_ci TO skedio;
+          GRANT USAGE, CREATE ON SCHEMA public TO skedio;
+          SQL
+      - name: Full test suite — no skipped tests
+        env:
+          SKEDIO_TEST_POSTGRES: postgresql://skedio:ci-app-password@localhost:5432/skedio_ci
+        run: |
+          set -o pipefail
+          python release_check.py --full 2>&1 | tee full-engineering.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-engineering-evidence
+          path: full-engineering.log
+  preview-tls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start restricted TLS preview
+        run: |
+          mkdir -p "$RUNNER_TEMP/skedio-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/skedio-tls/privkey.pem" -out "$RUNNER_TEMP/skedio-tls/fullchain.pem" -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost'
+          export SKEDIO_TLS_DIR="$RUNNER_TEMP/skedio-tls"
+          docker compose -f compose.preview.tls.yaml up --build -d --wait
+          curl --fail --cacert "$SKEDIO_TLS_DIR/fullchain.pem" https://localhost:8443/api/ready
+          curl --fail --cacert "$SKEDIO_TLS_DIR/fullchain.pem" -D headers.txt -H 'Content-Type: application/json' --data '{"user":"teacher"}' https://localhost:8443/api/demo-login -o /dev/null
+          grep -i 'set-cookie: skedio=.*Secure' headers.txt
+          grep -i 'strict-transport-security:' headers.txt
+          rm -f headers.txt
+      - name: Cleanup
+        if: always()
+        env:
+          SKEDIO_TLS_DIR: ${{ runner.temp }}/skedio-tls
+        run: docker compose -f compose.preview.tls.yaml down -v
+  free-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build free preview image
+        run: docker build -f Dockerfile.free -t skedio-free-ci .
+      - name: Launch bounded preview
+        run: |
+          docker run -d --name skedio-free-ci --memory=512m --cpus=1 --pids-limit=64 -e RENDER_EXTERNAL_HOSTNAME=skedio-test.onrender.com -p 127.0.0.1:10000:10000 skedio-free-ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:10000/api/ready; then break; fi
+            sleep 2
+          done
+          python3 deploy/free_smoke.py http://127.0.0.1:10000 --origin https://skedio-test.onrender.com
+      - name: Cleanup
+        if: always()
+        run: docker rm -f skedio-free-ci || true

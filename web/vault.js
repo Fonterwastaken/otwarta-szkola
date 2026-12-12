@@ -1,0 +1,12 @@
+/* Explicit encrypted export of synthetic drafts. No automatic publication, no persistent key. */
+const SkedioVault=(()=>{
+  const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),version=1,iterations=600000,max=512*1024;
+  const b64=a=>btoa(Array.from(a,b=>String.fromCharCode(b)).join(''));
+  const un64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+  function valid(p){if(!p||typeof p.scope!=='string'||!/^[a-f0-9]{64}$/.test(p.scope)||!Array.isArray(p.entries)||p.entries.length>40)throw Error('Nieprawidłowa kopia szkiców');let seen=new Set();for(const x of p.entries){if(!x||typeof x.key!=='string'||! /^(form:|att:)/.test(x.key)||enc.encode(x.key).length>65536||seen.has(x.key)||!(x.base===null||typeof x.base==='string'&&x.base.length<=64)||!(x.value===null||typeof x.value==='object')||enc.encode(JSON.stringify(x.value)).length>32768)throw Error('Nieprawidłowy szkic');seen.add(x.key)}return p}
+  async function key(password,salt){if(typeof password!=='string'||password.length<12||password.length>256)throw Error('Hasło musi mieć od 12 do 256 znaków');let material=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+  async function seal(p,password){let raw=enc.encode(JSON.stringify(valid(p)));if(raw.length>max)throw Error('Kopia jest zbyt duża');let salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));let data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode('skedio-drafts-v1')},await key(password,salt),raw);return JSON.stringify({format:'skedio-drafts',version,salt:b64(salt),iv:b64(iv),data:b64(new Uint8Array(data))})}
+  async function open(raw,password,scope){if(typeof raw!=='string'||raw.length>max*2)throw Error('Kopia jest zbyt duża');try{let x=JSON.parse(raw);if(x.format!=='skedio-drafts'||x.version!==version)throw Error();let salt=un64(x.salt),iv=un64(x.iv),data=un64(x.data);if(salt.length!==16||iv.length!==12||data.length>max+16)throw Error();let p=valid(JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:enc.encode('skedio-drafts-v1')},await key(password,salt),data))));if(p.scope!==scope)throw Error();return p}catch{throw Error('Nie można otworzyć kopii. Sprawdź hasło, integralność pliku i konto demonstracyjne.')}}
+  return {seal,open};
+})();
+if(typeof module!=='undefined')module.exports=SkedioVault;

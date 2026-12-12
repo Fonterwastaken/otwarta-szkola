@@ -1,0 +1,15 @@
+{
+  "pupils": 800,
+  "classes": 32,
+  "teachers": 36,
+  "rooms": 33,
+  "weekly_lessons": 960,
+  "witness_errors": [],
+  "validation_seconds": 0.071,
+  "witness_score": 60,
+  "solver_executed": true,
+  "solver_engine": "scipy-milp",
+  "solver_status": "feasible",
+  "solver_seconds": 15.593,
+  "solver_errors": []
+}

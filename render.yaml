@@ -1,0 +1,12 @@
+# Synthetic public preview ONLY. No paid resources, database, or custom domain.
+services:
+  - type: web
+    name: skedio-preview
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile.free
+    dockerContext: .
+    healthCheckPath: /api/ready
+    autoDeployTrigger: checksPass
