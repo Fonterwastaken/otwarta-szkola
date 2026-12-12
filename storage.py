@@ -6,7 +6,7 @@ import json, sqlite3, threading, time
 from contextlib import contextmanager
 from seed import seed
 
-COLLECTIONS=('users','subjects','teachers','students','groups','rooms','requirements','schedule','schedule_history','lessons','grades','assessments','messages','requests','substitutions','absences','documents','personal_tasks','audit','enrollments','classifications','materials','terms','archives','appointments','outbox','import_jobs','command_receipts','conduct','calendar_days','promotion_decisions','message_attachments','curriculum','form_templates')
+COLLECTIONS=('users','subjects','teachers','students','groups','rooms','requirements','schedule','schedule_history','lessons','grades','assessments','messages','requests','substitutions','absences','documents','personal_tasks','audit','enrollments','classifications','materials','terms','archives','appointments','outbox','import_jobs','command_receipts','conduct','calendar_days','promotion_decisions','message_attachments','curriculum','form_templates','grade_columns')
 DEFAULTS={'policy':{'scale':'numeric','profile':'liceum','term':'1','max_assessments_per_day':2},'preferences':{},'availability':[],'locks':[]}
 
 def upgrade(s):

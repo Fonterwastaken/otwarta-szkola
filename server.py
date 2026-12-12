@@ -117,6 +117,7 @@ def projection(s,u):
                 if not remaining:break
             if not remaining:break
         v['next_school_lessons']=future
+    v['grade_columns']=[x for x in s.get('grade_columns',[]) if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id') and can_teach(s,u,x['group_id'],x['subject_id'])]
     v['teaching_assignments']=[{k:x[k] for k in ('group_id','subject_id','student_ids')} for x in s['requirements'] if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id')]
     from attachments import project_attachments,binary_enabled
     v['attachments']=project_attachments(s,v['messages']);v['binary_attachments']=binary_enabled()
@@ -184,7 +185,7 @@ def candidates(s,p,d):
 
 def command(s,u,a,d,*,grade_column=None):
     r=u['role']; ids=related_students(s,u); own=u.get('teacher_id')
-    if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch','set_lesson_minutes'}:
+    if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch','set_lesson_minutes','create_grade_column','column_results','publish_grade_column'}:
         require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
     from school_workflows import ACTIONS, execute as workflow_execute
     if a in ACTIONS:return workflow_execute(s,u,a,d)
@@ -242,6 +243,39 @@ def command(s,u,a,d,*,grade_column=None):
     elif a=='grading_policy':
         from grading import set_policy
         return set_policy(s,u,d)
+    elif a=='create_grade_column':
+        require(r=='teacher' and can_teach(s,u,d.get('group_id'),d.get('subject_id')))
+        kind=d.get('kind','numeric');require(kind in ('numeric','points','symbol','descriptive'),'Nieznana skala')
+        maximum=d.get('maximum') if kind=='points' else None
+        if kind=='points':require(type(maximum) in (float,int) and 0<maximum<=10000,'Nieprawidłowe maksimum')
+        assessment=d.get('assessment_id') or None
+        if assessment:
+            q=find(s['assessments'],assessment);require(q['teacher_id']==own and q['group_id']==d['group_id'] and q['subject_id']==d['subject_id'])
+        col={'id':uid(),'teacher_id':own,'group_id':d['group_id'],'subject_id':d['subject_id'],'title':txt(d.get('title'),120),'weight':integer(d.get('weight'),1,10),'kind':kind,'maximum':maximum,'assessment_id':assessment,'date':today(),'version':1}
+        s.setdefault('grade_columns',[]).append(col)
+        return {'column_id':col['id']}
+    elif a in ('column_results','publish_grade_column'):
+        require(r=='teacher')
+        col=next((x for x in s.get('grade_columns',[]) if x['id']==d.get('column_id')),None)
+        require(col is not None and col['teacher_id']==own and can_teach(s,u,col['group_id'],col['subject_id']),'Brak uprawnień lub kolumny')
+        require(d.get('version')==col['version'],'Kolumna została zmieniona. Odśwież dane.')
+        grades=[g for g in s['grades'] if g.get('column_id')==col['id']]
+        if a=='publish_grade_column':
+            require(any(not g['published'] for g in grades),'Brak szkiców w kolumnie')
+            for g in grades:
+                if not g['published']:
+                    s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'at':datetime.now(timezone.utc).isoformat()});g['published']=True;g['version']+=1
+        else:
+            rows=d.get('rows');require(isinstance(rows,list) and 1<=len(rows)<=100 and all(isinstance(x,dict) for x in rows),'Nieprawidłowa lista')
+            require(len({x.get('student_id') for x in rows})==len(rows),'Powtórzony uczeń')
+            for row in rows:
+                old=next((x for x in grades if x['student_id']==row.get('student_id')),None)
+                require(not old or not old['published'],'Opublikowaną ocenę koryguj osobno')
+                require(not old or old['version']==row.get('version'),'Konflikt wersji oceny')
+                payload={k:row[k] for k in ('student_id','value','symbol','description') if k in row}
+                command(s,u,'save_grade',{**payload,'group_id':col['group_id'],'subject_id':col['subject_id'],'kind':col['kind'],'maximum':col['maximum'],'title':col['title'],'weight':col['weight'],'id':old['id'] if old else None,'version':old['version'] if old else None,'published':False,'comment':old.get('comment','') if old else ''},grade_column=col['id'])
+        col['version']+=1
+        return {'column_id':col['id']}
     elif a=='bulk_grades':
         require(r=='teacher');rows=d.get('rows');require(isinstance(rows,list) and 1<=len(rows)<=100 and all(isinstance(x,dict) for x in rows),'Nieprawidłowa lista');require(len({x.get('student_id') for x in rows})==len(rows),'Powtórzony uczeń')
         column=uid()

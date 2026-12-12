@@ -12,3 +12,18 @@ class GradeColumns(unittest.TestCase):
         self.assertEqual(len(g),2);self.assertFalse(any(x['published'] for x in g))
         command(s,u,'save_grade',{**g[0],'value':6})
         self.assertEqual(next(x for x in s['grades'] if x['id']==g[0]['id'])['column_id'],r['column_id'])
+
+    def test_empty_column_scoped_results_and_publication(self):
+        from server import DomainError
+        s=upgrade(seed());u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'] and len(x['student_ids'])>=2)
+        d=dict(group_id=q['group_id'],subject_id=q['subject_id'],title='Empty column',weight=2,kind='points',maximum=20)
+        col=command(s,u,'create_grade_column',d)['column_id']
+        self.assertFalse(any(g.get('column_id')==col for g in s['grades']))
+        with self.assertRaises(DomainError):command(s,next(x for x in s['users'] if x['id']=='student'),'column_results',dict(column_id=col,version=1,rows=[dict(student_id=q['student_ids'][0],value=15)]))
+        command(s,u,'column_results',dict(column_id=col,version=1,rows=[dict(student_id=q['student_ids'][0],value=15)]))
+        g=next(x for x in s['grades'] if x.get('column_id')==col)
+        self.assertEqual(g['points'],15);self.assertFalse(g['published'])
+        with self.assertRaises(DomainError):command(s,u,'publish_grade_column',dict(column_id=col,version=1))
+        command(s,u,'publish_grade_column',dict(column_id=col,version=2))
+        self.assertTrue(g['published'])
+        with self.assertRaises(DomainError):command(s,u,'column_results',dict(column_id=col,version=3,rows=[dict(student_id=q['student_ids'][0],value=16,version=g['version'])]))
