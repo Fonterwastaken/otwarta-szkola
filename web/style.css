@@ -168,3 +168,10 @@ html{scrollbar-gutter:stable}
  .class-tabs button{flex:none;min-height:44px}
  .sequence-picks{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+.sk-segments{position:relative;display:flex;flex-wrap:wrap;gap:3px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--workspace);width:100%;min-width:0}
+.sk-segments button{flex:1 1 auto;min-width:0;min-height:34px;border:1px solid transparent;border-radius:6px;padding:6px 9px;background:transparent;color:var(--sub);font:inherit;font-size:.84rem;overflow-wrap:anywhere}
+.sk-segments button[aria-pressed=true]{color:var(--ink);border-color:var(--line);background:var(--surface);font-weight:600}
+.sk-segments button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.grade-toolbar .choice-shell:has(.sk-segments){flex:1 1 300px;max-width:none}
+@media(max-width:900px){.sk-segments button{min-height:44px}.grade-toolbar .choice-shell:has(.sk-segments){flex-basis:100%}}
