@@ -529,7 +529,8 @@ def command(s,u,a,d,*,grade_column=None):
         try:seen=datetime.fromisoformat(at.replace('Z','+00:00'))
         except ValueError:raise DomainError('Nieprawidłowy czas') from None
         require(seen.tzinfo is not None and seen<=datetime.now(timezone.utc),'Nieprawidłowy czas')
-        pref=s['preferences'].setdefault(u['id'],{});prior=pref.get('overview_seen_at','');stamp=seen.astimezone(timezone.utc).isoformat();pref['overview_seen_at']=max(prior,stamp)
+        sid=d.get('student_id');require(r=='teacher' and sid is None or r in ('parent','student') and sid in ids,'Brak dostępu do ucznia')
+        pref=s['preferences'].setdefault(u['id'],{});markers=pref.setdefault('overview_seen',{});key=sid or 'self';prior=markers.get(key,'');stamp=seen.astimezone(timezone.utc).isoformat();markers[key]=max(prior,stamp)
         return {'ok':True}
     elif a=='class_context':
         require(r=='teacher');pair=d.get('pair');require(isinstance(pair,str) and pair.count('|')==1,'Nieprawidłowy przydział');group,subject=pair.split('|');require(can_teach(s,u,group,subject),'Brak przydziału')
