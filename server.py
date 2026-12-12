@@ -98,6 +98,25 @@ def projection(s,u):
     v['me']={k:x for k,x in v['me'].items() if k not in ('password_hash','password_salt','oidc_issuer','oidc_sub')}
     if u['role'] in ('student','parent'):
         v['messages']=[{**m,'to':[u['id']] if m['from']!=u['id'] else m['to'],'read_by':[u['id']] if u['id'] in m['read_by'] else []} for m in v['messages']]
+    if u['role'] in ('teacher','student','parent'):
+        from extensions import plan_for
+        start=date.today()
+        ids=related_students(s,u);remaining=set(ids) if u['role']!='teacher' else {'teacher'}
+        future=[]
+        for offset in range(1,29):
+            dt=start+timedelta(days=offset);day=dt.isoformat()
+            if dt.weekday()>4 or not within_year(s,day) or day_exception(s,day):continue
+            for p in sorted(plan_for(s,monday(day)),key=lambda x:x['slot']):
+                if p['day']!=dt.weekday():continue
+                e=effective(s,p,day)
+                if e['cancelled']:continue
+                visible=remaining.intersection(p['student_ids']) if u['role']!='teacher' else remaining if e['teacher_id']==u.get('teacher_id') else set()
+                if not visible:continue
+                future.append({k:e[k] for k in ('id','date','slot','subject_id','room_id')}|{'student_ids':sorted(visible) if u['role']!='teacher' else []})
+                remaining-=visible
+                if not remaining:break
+            if not remaining:break
+        v['next_school_lessons']=future
     v['teaching_assignments']=[{k:x[k] for k in ('group_id','subject_id','student_ids')} for x in s['requirements'] if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id')]
     from attachments import project_attachments,binary_enabled
     v['attachments']=project_attachments(s,v['messages']);v['binary_attachments']=binary_enabled()
