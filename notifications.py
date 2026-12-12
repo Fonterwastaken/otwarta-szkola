@@ -4,11 +4,11 @@ from datetime import datetime,timezone
 def emit_events(before,s,actor,action):
     from server import uid
     from hashlib import sha256
-    def emit(key,users,title,kind,target=None):
+    def emit(key,users,title,kind,target=None,week=None):
         event_id=sha256(key.encode()).hexdigest()[:32]
         if any(x['id']==event_id for x in s['outbox']):return
         active={u['id'] for u in s['users'] if u.get('active',True)};users=sorted(set(users)&active-{actor})
-        if users:s['outbox'].append({'id':event_id,'to':users,'title':title,'kind':kind,'at':datetime.now(timezone.utc).isoformat(),'read_by':[],'delivery':'in-app',**({'target_id':target} if target else {})})
+        if users:s['outbox'].append({'id':event_id,'to':users,'title':title,'kind':kind,'at':datetime.now(timezone.utc).isoformat(),'read_by':[],'delivery':'in-app',**({'target_id':target} if target else {}),**({'target_week':week} if week else {})})
     old={x['id']:x for x in before['grades']}
     for g in s['grades']:
         if g['published'] and (g['id'] not in old or not old[g['id']]['published'] or g['version']!=old[g['id']]['version']):
@@ -35,7 +35,7 @@ def emit_events(before,s,actor,action):
             users=[u['id'] for u in s['users'] if u['role'] in ('student','parent') and x['student_id'] in related_students(s,u)]
             emit(f"document:{x['id']}:{x['version']}",users,'Zaktualizowano dokument szkolny','requests',x['id'])
     if action in ('publish_schedule','move_lesson','calendar_day','calendar_range','calendar_remove'):
-        emit('schedule:'+s['week']+':'+str(s['revision']),[u['id'] for u in s['users'] if u['role'] in ('student','parent','teacher')],'Opublikowano nową wersję planu','plan')
+        emit('schedule:'+s['week']+':'+str(s['revision']),[u['id'] for u in s['users'] if u['role'] in ('student','parent','teacher')],'Opublikowano nową wersję planu','plan',week=s['week'])
 
     previous={a['id']:a for a in before.get('assessments',[])};current={a['id']:a for a in s['assessments']}
     if action in ('assessment','assessment_edit','assessment_cancel'):
