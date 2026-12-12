@@ -173,6 +173,10 @@ class Store(Storage):
             result=command(s,u,action,data)
             if readonly:
                 return {'state':projection(s,u),'result':result}
+            if action=='class_context':
+                # Personal navigation is not a change to the school register.
+                self.write(c,tenant,s,baseline=baseline)
+                return {'state':projection(s,u),'result':result}
             s['revision']+=1
             from notifications import emit_events
             emit_events(before,s,user_id,action)
