@@ -96,6 +96,7 @@ def projection(s,u):
     from extensions import extra_projection
     v=base_projection(s,u)
     v['school_timezone']=SCHOOL_TIMEZONE
+    v['school_date']=today()
     v['me']={k:x for k,x in v['me'].items() if k not in ('password_hash','password_salt','oidc_issuer','oidc_sub')}
     if u['role'] in ('student','parent'):
         v['messages']=[{**m,'to':[u['id']] if m['from']!=u['id'] else m['to'],'read_by':[u['id']] if u['id'] in m['read_by'] else []} for m in v['messages']]
