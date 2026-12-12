@@ -1,0 +1,10 @@
+{
+  "https": true,
+  "certificate_verified": true,
+  "hsts": true,
+  "secure_session_cookies": true,
+  "authenticated_read": true,
+  "cross_origin_rejected": true,
+  "logout_revokes_session": true,
+  "public_hosting": false
+}

@@ -1,0 +1,2 @@
+# The free synthetic demo uses the independent MILP scheduler.
+scipy>=1.13,<2

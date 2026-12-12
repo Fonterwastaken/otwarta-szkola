@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+.env
+.venv/
+node_modules/
+playwright-report/
+.DS_Store
+*.enc
+*.key
+men-schemas/
+.env.*
+!.env.example

@@ -1,0 +1,12 @@
+.git
+__pycache__
+*.sqlite*
+.venv
+.env
+.env.*
+*.key
+*.pem
+*.enc
+men-schemas
+node_modules
+.git

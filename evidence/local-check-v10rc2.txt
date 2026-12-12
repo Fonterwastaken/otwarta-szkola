@@ -1,0 +1,126 @@
+test_roles_and_flows (test_browser.Browser.test_roles_and_flows) ... skipped 'Set SKEDIO_BROWSER_TEST=1 to run Chromium smoke tests'
+test_isolated_preview_and_attachments (test_browser.PreviewBrowser.test_isolated_preview_and_attachments) ... skipped 'Set SKEDIO_BROWSER_TEST=1 to run Chromium smoke tests'
+test_bulk_atomic (test_core.Core.test_bulk_atomic) ... ok
+test_grade_publish_and_conflict (test_core.Core.test_grade_publish_and_conflict) ... ok
+test_import_rollback_and_persistence (test_core.Core.test_import_rollback_and_persistence) ... ok
+test_justification (test_core.Core.test_justification) ... ok
+test_message_recipient_boundary (test_core.Core.test_message_recipient_boundary) ... ok
+test_metrics (test_core.Core.test_metrics) ... ok
+test_projection (test_core.Core.test_projection) ... ok
+test_publish_plan_preserves_history (test_core.Core.test_publish_plan_preserves_history) ... ok
+test_seed_and_solver (test_core.Core.test_seed_and_solver) ... ok
+test_substitute (test_core.Core.test_substitute) ... ok
+test_conflict_requires_explicit_choice (test_dom_browser.DOMBrowser.test_conflict_requires_explicit_choice) ... skipped 'Set SKEDIO_DOM_TEST=1 for DOM harness'
+test_full_ui (test_dom_browser.DOMBrowser.test_full_ui) ... skipped 'Set SKEDIO_DOM_TEST=1 for DOM harness'
+test_host_port_allowlist (test_free_host.FreeSettings.test_host_port_allowlist) ... ok
+test_managed_mode_requires_isolation (test_free_host.FreeSettings.test_managed_mode_requires_isolation) ... ok
+test_origin_security_and_isolation (test_free_host.ManagedPreview.test_origin_security_and_isolation) ... ok
+test_workspace_limit_and_busy_solver (test_free_host.ManagedPreview.test_workspace_limit_and_busy_solver) ... ok
+test_archive_prevents_schedule_policy_mutation (test_hardening.Hardening.test_archive_prevents_schedule_policy_mutation) ... ok
+test_classification_stale_draft_rejected (test_hardening.Hardening.test_classification_stale_draft_rejected) ... ok
+test_encrypted_restore_and_tamper (test_hardening.Hardening.test_encrypted_restore_and_tamper) ... ok
+test_generation_is_readonly (test_hardening.Hardening.test_generation_is_readonly) ... ok
+test_locked_lesson_cannot_move (test_hardening.Hardening.test_locked_lesson_cannot_move) ... ok
+test_men_bundle_integrity_and_traversal (test_hardening.Hardening.test_men_bundle_integrity_and_traversal) ... ok
+test_oidc_explicit_identity_and_mfa (test_hardening.Hardening.test_oidc_explicit_identity_and_mfa) ... ok
+test_oidc_flow_binding_and_replay (test_hardening.Hardening.test_oidc_flow_binding_and_replay) ... ok
+test_persistent_rate_limit (test_hardening.Hardening.test_persistent_rate_limit) ... ok
+test_persistent_session_mode_revocation (test_hardening.Hardening.test_persistent_session_mode_revocation) ... ok
+test_signed_oidc_claims (test_hardening.Hardening.test_signed_oidc_claims) ... ok
+test_assets_and_access (test_http.HTTP.test_assets_and_access) ... ok
+test_cross_role_flow (test_http.HTTP.test_cross_role_flow) ... ok
+test_cp_sat_and_lock (test_optional.Optional.test_cp_sat_and_lock) ... skipped 'Optional OR-Tools not installed'
+test_postgres_isolation (test_optional.Optional.test_postgres_isolation) ... skipped 'PostgreSQL test DSN not configured'
+test_render_role_routes_and_empty_state (test_render.Rendering.test_render_role_routes_and_empty_state) ... ok
+test_calendar_exception_preserves_history (test_school_year.YearLifecycle.test_calendar_exception_preserves_history) ... ok
+test_calendar_range_terms_and_empty_class (test_school_year.YearLifecycle.test_calendar_range_terms_and_empty_class) ... ok
+test_classification_batch_atomic_and_scope (test_school_year.YearLifecycle.test_classification_batch_atomic_and_scope) ... ok
+test_conduct_version_and_report_scope (test_school_year.YearLifecycle.test_conduct_version_and_report_scope) ... ok
+test_cross_year_archive_old_format_cannot_roll (test_school_year.YearLifecycle.test_cross_year_archive_old_format_cannot_roll) ... ok
+test_full_rollover_and_historical_privacy (test_school_year.YearLifecycle.test_full_rollover_and_historical_privacy) ... ok
+test_future_batch_substitution_and_publish (test_school_year.YearLifecycle.test_future_batch_substitution_and_publish) ... ok
+test_hours_count_only_recorded_lessons (test_school_year.YearLifecycle.test_hours_count_only_recorded_lessons) ... ok
+test_move_recurring_lesson_preserves_past_version (test_school_year.YearLifecycle.test_move_recurring_lesson_preserves_past_version) ... ok
+test_ready_readonly_and_close_blocked (test_school_year.YearLifecycle.test_ready_readonly_and_close_blocked) ... ok
+test_auth_tenants_and_revocation (test_v02.AuthHTTP.test_auth_tenants_and_revocation) ... ok
+test_account_disabled (test_v02.V02.test_account_disabled) ... ok
+test_appointment_exclusive (test_v02.V02.test_appointment_exclusive) ... ok
+test_archive_backup (test_v02.V02.test_archive_backup) ... ok
+test_archive_xml_not_official (test_v02.V02.test_archive_xml_not_official) ... ok
+test_classification_and_materials (test_v02.V02.test_classification_and_materials) ... ok
+test_idempotent_grade_and_notifications (test_v02.V02.test_idempotent_grade_and_notifications) ... ok
+test_isolation (test_v02.V02.test_isolation) ... ok
+test_legacy_migration (test_v02.V02.test_legacy_migration) ... ok
+test_password_not_projected (test_v02.V02.test_password_not_projected) ... ok
+test_pending_transfer (test_v02.V02.test_pending_transfer) ... ok
+test_scales (test_v02.V02.test_scales) ... ok
+test_staged_import (test_v02.V02.test_staged_import) ... ok
+test_stale_import (test_v02.V02.test_stale_import) ... ok
+test_thread_boundary (test_v02.V02.test_thread_boundary) ... ok
+test_versions (test_v02.V02.test_versions) ... ok
+test_collision_only_within_same_cycle (test_v05.Alternating.test_collision_only_within_same_cycle) ... ok
+test_invalid_missing_pattern_rolls_back (test_v05.Alternating.test_invalid_missing_pattern_rolls_back) ... ok
+test_lock_retains_week_pattern (test_v05.Alternating.test_lock_retains_week_pattern) ... ok
+test_publish_alternating_and_preserve_history (test_v05.Alternating.test_publish_alternating_and_preserve_history) ... ok
+test_attachments_scoped_and_atomic (test_v05.PreviewAndFiles.test_attachments_scoped_and_atomic) ... ok
+test_expired_workspace_denied_and_removed (test_v05.PreviewAndFiles.test_expired_workspace_denied_and_removed) ... ok
+test_isolation_role_switch_reset (test_v05.PreviewAndFiles.test_isolation_role_switch_reset) ... ok
+test_public_preview_password_disabled (test_v05.PreviewAndFiles.test_public_preview_password_disabled) ... ok
+test_oversize_and_wrong_key_rejected (test_v06.Drafts.test_oversize_and_wrong_key_rejected) ... ok
+test_persistence_scope_reset_and_no_revision (test_v06.Drafts.test_persistence_scope_reset_and_no_revision) ... ok
+test_overlap_override_edit_cancel_notifications (test_v06.Workload.test_overlap_override_edit_cancel_notifications) ... ok
+test_readonly_and_preferences (test_v06.Workload.test_readonly_and_preferences) ... ok
+test_alternatives_and_readonly (test_v07.V07.test_alternatives_and_readonly) ... ok
+test_assignment_membership_scope (test_v07.V07.test_assignment_membership_scope) ... ok
+test_batch_justification_atomic (test_v07.V07.test_batch_justification_atomic) ... ok
+test_batch_lessons_atomic (test_v07.V07.test_batch_lessons_atomic) ... ok
+test_diagnostics_read_only (test_v07.V07.test_diagnostics_read_only) ... ok
+test_draft_retake_not_in_family_average (test_v07.V07.test_draft_retake_not_in_family_average) ... ok
+test_invalid_grade_policy_and_access (test_v07.V07.test_invalid_grade_policy_and_access) ... ok
+test_leave_school_history_and_reject (test_v07.V07.test_leave_school_history_and_reject) ... ok
+test_plan_metrics_and_compare (test_v07.V07.test_plan_metrics_and_compare) ... ok
+test_point_thresholds_frozen (test_v07.V07.test_point_thresholds_frozen) ... ok
+test_retakes_snapshot_and_average (test_v07.V07.test_retakes_snapshot_and_average) ... ok
+test_targeted_user_revision_and_diff (test_v07.V07.test_targeted_user_revision_and_diff) ... ok
+test_unequal_ab_and_report (test_v07.V07.test_unequal_ab_and_report) ... ok
+test_binary_attachment_fail_closed_and_access (test_v08.V08.test_binary_attachment_fail_closed_and_access) ... ok
+test_binary_office_validation (test_v08.V08.test_binary_office_validation) ... ok
+test_curriculum_and_lesson (test_v08.V08.test_curriculum_and_lesson) ... ok
+test_curriculum_version_and_scope (test_v08.V08.test_curriculum_version_and_scope) ... ok
+test_document_approval_and_withdrawal (test_v08.V08.test_document_approval_and_withdrawal) ... ok
+test_form_invalid_and_rejection (test_v08.V08.test_form_invalid_and_rejection) ... ok
+test_form_route_and_snapshot (test_v08.V08.test_form_route_and_snapshot) ... ok
+test_guardian_revocation (test_v08.V08.test_guardian_revocation) ... ok
+test_scoped_plan_preserves_other_class (test_v08.V08.test_scoped_plan_preserves_other_class) ... ok
+test_teacher_scope_is_actual_roster (test_v08.V08.test_teacher_scope_is_actual_roster) ... ok
+test_draft_conflict_idempotent_and_tombstone (test_v09.ReleaseHTTP.test_draft_conflict_idempotent_and_tombstone) ... ok
+test_entire_school_year_via_http (test_v09.ReleaseHTTP.test_entire_school_year_via_http) ... ok
+test_restore_does_not_revive_preview_tokens (test_v09.ReleaseHTTP.test_restore_does_not_revive_preview_tokens) ... ok
+test_role_rotation_revokes_previous_request (test_v09.ReleaseHTTP.test_role_rotation_revokes_previous_request) ... ok
+test_session_rechecked_in_storage (test_v09.ReleaseHTTP.test_session_rechecked_in_storage) ... ok
+test_capacity_and_type_and_fixed_room (test_v09.RoomAllocation.test_capacity_and_type_and_fixed_room) ... ok
+test_infeasible_room_locks_rejected (test_v09.RoomAllocation.test_infeasible_room_locks_rejected) ... ok
+test_large_witness_room_reassignment (test_v09.RoomAllocation.test_large_witness_room_reassignment) ... ok
+test_exact_constraints_and_lock (test_v10.Milp.test_exact_constraints_and_lock) ... ok
+test_invalid_lock_and_unavailable (test_v10.Milp.test_invalid_lock_and_unavailable) ... ok
+test_quiet_hours_preferences (test_v10.QuietHours.test_quiet_hours_preferences) ... ok
+test_https_reverse_proxy_and_security_headers (test_v10.TLS.test_https_reverse_proxy_and_security_headers) ... ok
+test_encrypted_roundtrip_wrong_scope_password_and_tamper (test_v10.Vault.test_encrypted_roundtrip_wrong_scope_password_and_tamper) ... ok
+
+----------------------------------------------------------------------
+Ran 108 tests in 18.868s
+
+OK (skipped=6)
+{
+  "pupils": 800,
+  "classes": 32,
+  "teachers": 36,
+  "rooms": 33,
+  "weekly_lessons": 960,
+  "witness_errors": [],
+  "validation_seconds": 0.081,
+  "witness_score": 60,
+  "solver_executed": false
+}
+Rendered 20 role/fixture states across their navigation routes (Node VM only).
+PASS: local suite (6 skipped)
