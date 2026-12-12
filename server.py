@@ -471,7 +471,7 @@ def command(s,u,a,d,*,grade_column=None):
             group=d.get('group_id');sub=d.get('subject_id')
             require(can_teach(s,u,group,sub) and (not old or (group,sub)==(old['group_id'],old['subject_id'])))
             dt=valid_date(d.get('date'));require(within_year(s,dt) and dt>=today(),'Termin musi przypadać w aktualnym roku szkolnym')
-            roster=next(x['student_ids'] for x in s['requirements'] if x['teacher_id']==own and x['group_id']==group and x['subject_id']==sub)
+            roster=old['student_ids'] if old else next(x['student_ids'] for x in s['requirements'] if x['teacher_id']==own and x['group_id']==group and x['subject_id']==sub)
             row={'id':old['id'] if old else uid(),'teacher_id':own,'group_id':group,'subject_id':sub,'student_ids':list(roster),'title':txt(d.get('title'),120),'description':txt(d.get('description'),2000),'date':dt,'cancelled':False,'version':old['version']+1 if old else 1}
             if old:s['school_tasks'].remove(old)
             s.setdefault('school_tasks',[]).append(row)
