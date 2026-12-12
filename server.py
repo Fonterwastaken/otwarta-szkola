@@ -121,7 +121,7 @@ class Store(Storage):
             if not u:raise SessionExpired('Sesja wygasła')
             return s,u
     def change(self,user_id,action,data,tenant='demo',request_id=None,session_proof=None):
-        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_alternatives','organization_report','schedule_diagnostics') or action in READ_ACTIONS
+        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_alternatives','organization_report','schedule_diagnostics','previous_attendance') or action in READ_ACTIONS
         with (self.lock if not readonly and not self.pg else nullcontext()),self.connect() as c:
             if not self.pg:self.sql(c,'BEGIN' if readonly else 'BEGIN IMMEDIATE')
             elif readonly:self.sql(c,'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
@@ -169,6 +169,25 @@ def command(s,u,a,d):
         require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
     from school_workflows import ACTIONS, execute as workflow_execute
     if a in ACTIONS:return workflow_execute(s,u,a,d)
+    if a=='previous_attendance':
+        # Only the effective teacher of this lesson may see a minimal attendance suggestion.
+        require(r=='teacher')
+        from extensions import plan_for
+        day=valid_date(d.get('date'));p=plan_record(s,d.get('plan_id'))
+        plan=pattern_rows(plan_for(s,monday(day)),week_pattern(s['school']['year'],monday(day)))
+        require(within_year(s,day) and day<=today() and date.fromisoformat(day).weekday()==p['day'] and any(x['id']==p['id'] for x in plan),'Nieprawidłowa lekcja')
+        target=effective(s,p,day)
+        require(target['teacher_id']==own and not target['cancelled'])
+        roster=set(p['student_ids'])
+        if any(x['plan_id']==p['id'] and x['date']==day for x in s['lessons']):return {'source':None,'attendance':{}}
+        candidates=[x for x in plan if x['day']==p['day'] and x['slot']<p['slot'] and x['group_id']==p['group_id'] and roster.intersection(x['student_ids']) and not effective(s,x,day)['cancelled']]
+        if not candidates:return {'source':None,'attendance':{}}
+        prev=max(candidates,key=lambda x:x['slot'])
+        record=next((x for x in s['lessons'] if x['plan_id']==prev['id'] and x['date']==day),None)
+        if not record:return {'source':None,'attendance':{}}
+        # Late, excused and exempt are lesson-specific, never inferred.
+        att={k:v for k,v in record['attendance'].items() if k in roster and v in ('present','absent')}
+        return {'source':{'date':day,'slot':prev['slot'],'subject_id':prev['subject_id']},'attendance':att}
     if a=='save_lesson':
         require(r=='teacher');p=plan_record(s,d.get('plan_id'));day=valid_date(d.get('date'));from extensions import plan_for
         require(within_year(s,day),'Data poza rokiem szkolnym');require(date.fromisoformat(day).weekday()==p['day'] and any(x['id']==p['id'] for x in plan_for(s,monday(day))),'Data poza wersją planu');e=effective(s,p,day);require(e['teacher_id']==own and not e['cancelled'] and not any(x['teacher_id']==own and x['date']==day for x in s['absences']));require(day<=today(),'Nie można potwierdzać przyszłych lekcji');require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
