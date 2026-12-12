@@ -1,5 +1,6 @@
 
 import unittest
+import copy
 from seed import seed
 from storage import upgrade
 from server import command,projection,DomainError,today
@@ -20,3 +21,18 @@ class PolishWorkflows(unittest.TestCase):
         s=upgrade(seed());u=next(x for x in s['users'] if x['id']=='secretary')
         sid=command(s,u,'add_student',dict(name='Test Nowy',group_id=s['groups'][0]['id']))['student_id']
         self.assertTrue(any(x['id']==sid for x in s['students']))
+        gid=s['groups'][0]['id']
+        for row in s['groups']+s['requirements']+s['schedule']:
+            if row.get('group_id',row.get('id'))==gid:
+                self.assertEqual(row['student_ids'].count(sid),1)
+            else:
+                self.assertNotIn(sid,row['student_ids'])
+    def test_admission_capacity_rejection_does_not_mutate(self):
+        s=upgrade(seed());u=next(x for x in s['users'] if x['id']=='secretary')
+        gid=s['groups'][0]['id'];lesson=next(x for x in s['schedule'] if x['group_id']==gid)
+        room=next(x for x in s['rooms'] if x['id']==lesson['room_id']);room['capacity']=len(lesson['student_ids'])
+        before=copy.deepcopy(s)
+        with self.assertRaises(DomainError):
+            command(s,u,'add_student',dict(name='Test Nowy',group_id=gid))
+        self.assertEqual(s,before)
+
