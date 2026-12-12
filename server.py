@@ -175,6 +175,7 @@ class Store(Storage):
                 return {'state':projection(s,u),'result':result}
             if action=='class_context':
                 # Personal navigation is not a change to the school register.
+                if tenant.startswith('preview-'):require(len(json.dumps(s,ensure_ascii=False).encode())<=3*1024*1024,'Limit danych demonstracji. Zresetuj demo.')
                 self.write(c,tenant,s,baseline=baseline)
                 return {'state':projection(s,u),'result':result}
             s['revision']+=1
