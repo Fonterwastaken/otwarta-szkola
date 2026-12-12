@@ -190,7 +190,7 @@ def candidates(s,p,d):
 
 def command(s,u,a,d,*,grade_column=None):
     r=u['role']; ids=related_students(s,u); own=u.get('teacher_id')
-    if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch','set_lesson_minutes','create_grade_column','column_results','publish_grade_column','school_task_save','school_task_cancel','learning_progress'}:
+    if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch','set_lesson_minutes','create_grade_column','column_results','publish_grade_column','column_metadata','school_task_save','school_task_cancel','learning_progress'}:
         require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
     from school_workflows import ACTIONS, execute as workflow_execute
     if a in ACTIONS:return workflow_execute(s,u,a,d)
@@ -259,13 +259,19 @@ def command(s,u,a,d,*,grade_column=None):
         col={'id':uid(),'teacher_id':own,'group_id':d['group_id'],'subject_id':d['subject_id'],'title':txt(d.get('title'),120),'weight':integer(d.get('weight'),1,10),'kind':kind,'maximum':maximum,'assessment_id':assessment,'date':today(),'version':1}
         s.setdefault('grade_columns',[]).append(col)
         return {'column_id':col['id']}
-    elif a in ('column_results','publish_grade_column'):
+    elif a in ('column_results','publish_grade_column','column_metadata'):
         require(r=='teacher')
         col=next((x for x in s.get('grade_columns',[]) if x['id']==d.get('column_id')),None)
         require(col is not None and col['teacher_id']==own and can_teach(s,u,col['group_id'],col['subject_id']),'Brak uprawnień lub kolumny')
         require(d.get('version')==col['version'],'Kolumna została zmieniona. Odśwież dane.')
         grades=[g for g in s['grades'] if g.get('column_id')==col['id']]
-        if a=='publish_grade_column':
+        if a=='column_metadata':
+            require(not any(g['published'] for g in grades),'Kolumna zawiera opublikowane oceny')
+            title=txt(d.get('title'),120);weight=integer(d.get('weight'),1,10)
+            col['title']=title;col['weight']=weight
+            for g in grades:
+                s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'at':datetime.now(timezone.utc).isoformat()});g['title']=title;g['weight']=weight;g['column_title']=title;g['column_weight']=weight;g['version']+=1
+        elif a=='publish_grade_column':
             require(any(not g['published'] for g in grades),'Brak szkiców w kolumnie')
             for g in grades:
                 if not g['published']:
