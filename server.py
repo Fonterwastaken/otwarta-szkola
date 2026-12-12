@@ -128,7 +128,7 @@ def projection(s,u):
             members=set(g['student_ids'])
             for role,label in [('student','Uczniowie'),('parent','Opiekunowie')]:
                 recipients=[x['id'] for x in s['users'] if x['id'] in allowed and x['role']==role and (x.get('student_id') in members or members.intersection(x.get('children',[])))]
-                if recipients and len(recipients)<=20:v['contact_groups'].append({'name':g['name']+' · '+label,'ids':recipients})
+                if recipients:v['contact_groups'].append({'name':g['name']+' · '+label,'ids':recipients,'count':len(recipients)})
     v['grade_columns']=[x for x in s.get('grade_columns',[]) if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id') and can_teach(s,u,x['group_id'],x['subject_id'])]
     v['teaching_assignments']=[{k:x[k] for k in ('group_id','subject_id','student_ids')} for x in s['requirements'] if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id')]
     from attachments import project_attachments,binary_enabled
@@ -173,7 +173,7 @@ class Store(Storage):
             result=command(s,u,action,data)
             if readonly:
                 return {'state':projection(s,u),'result':result}
-            if action=='class_context':
+            if action in ('class_context','overview_seen'):
                 # Personal navigation is not a change to the school register.
                 if tenant.startswith('preview-'):require(len(json.dumps(s,ensure_ascii=False).encode())<=3*1024*1024,'Limit danych demonstracji. Zresetuj demo.')
                 self.write(c,tenant,s,baseline=baseline)
@@ -375,7 +375,7 @@ def command(s,u,a,d,*,grade_column=None):
         if d.get('thread_id'):
             thread=[m for m in s['messages'] if m.get('thread_id',m['id'])==d['thread_id'] and (m['from']==u['id'] or u['id'] in m['to'])];require(thread,'Nie znaleziono wątku');participants={v for m in thread for v in [m['from'],*m['to']]};allowed&=participants
             if not title:title='Re: '+thread[0]['title'].removeprefix('Re: ')[:110]
-        require(isinstance(to,list) and 1<=len(to)<=20 and set(to)<=allowed,'Niedozwolony odbiorca');s['messages'].append({'id':uid(),'from':u['id'],'to':list(set(to)),'title':txt(title),'body':txt(d.get('body'),5000),'date':today(),'read_by':[],'kind':'announcement' if r=='director' and d.get('kind')=='announcement' else 'message','thread_id':d.get('thread_id') or uid()})
+        require(isinstance(to,list) and 1<=len(to)<=20 and all(isinstance(x,str) for x in to) and set(to)<=allowed,'Niedozwolony odbiorca');s['messages'].append({'id':uid(),'from':u['id'],'to':list(dict.fromkeys(to)),'title':txt(title),'body':txt(d.get('body'),5000),'date':today(),'read_by':[],'kind':'announcement' if r=='director' and d.get('kind')=='announcement' else 'message','thread_id':d.get('thread_id') or uid()})
         from attachments import add_attachments
         add_attachments(s,s['messages'][-1],d.get('attachments',[]))
     elif a=='download_attachment':
@@ -524,6 +524,13 @@ def command(s,u,a,d,*,grade_column=None):
         require(r=='student');s['personal_tasks'].append({'id':uid(),'owner':u['id'],'title':txt(d.get('title')),'date':valid_date(d.get('date')),'done':False})
     elif a=='toggle_task':
         t=find(s['personal_tasks'],d.get('id'));require(t['owner']==u['id']);t['done']=not t['done']
+    elif a=='overview_seen':
+        require(r in ('student','parent','teacher'));at=d.get('at');require(isinstance(at,str) and len(at)<=40,'Nieprawidłowy czas')
+        try:seen=datetime.fromisoformat(at.replace('Z','+00:00'))
+        except ValueError:raise DomainError('Nieprawidłowy czas') from None
+        require(seen.tzinfo is not None and seen<=datetime.now(timezone.utc),'Nieprawidłowy czas')
+        pref=s['preferences'].setdefault(u['id'],{});prior=pref.get('overview_seen_at','');stamp=seen.astimezone(timezone.utc).isoformat();pref['overview_seen_at']=max(prior,stamp)
+        return {'ok':True}
     elif a=='class_context':
         require(r=='teacher');pair=d.get('pair');require(isinstance(pair,str) and pair.count('|')==1,'Nieprawidłowy przydział');group,subject=pair.split('|');require(can_teach(s,u,group,subject),'Brak przydziału')
         view=d.get('view');sort=d.get('sort','roster');term=d.get('term','all');require(view in ('journal','grades','assessments','class-attendance','class-roster','class-materials') and sort in ('roster','name','number'),'Nieprawidłowy widok');require(isinstance(term,str) and len(term)<=24,'Nieprawidłowy okres')
