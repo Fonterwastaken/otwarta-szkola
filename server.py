@@ -153,7 +153,7 @@ class Store(Storage):
             if not u:raise SessionExpired('Sesja wygasła')
             return s,u
     def change(self,user_id,action,data,tenant='demo',request_id=None,session_proof=None):
-        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_calendar','assessment_alternatives','organization_report','schedule_diagnostics','previous_attendance','substitution_candidates') or action in READ_ACTIONS
+        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_calendar','assessment_alternatives','organization_report','schedule_diagnostics','previous_attendance','substitution_candidates','preview_move_lesson') or action in READ_ACTIONS
         with (self.lock if not readonly and not self.pg else nullcontext()),self.connect() as c:
             if not self.pg:self.sql(c,'BEGIN' if readonly else 'BEGIN IMMEDIATE')
             elif readonly:self.sql(c,'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
@@ -248,11 +248,18 @@ def command(s,u,a,d,*,grade_column=None):
         require(not d.get('id') or old is not None,'Nie znaleziono oceny');require(not old or old['teacher_id']==own and old['student_id']==st['id'] and old['subject_id']==sub and old.get('group_id',group)==group and old['version']==d.get('version'),'Konflikt wersji lub brak uprawnień')
         row={'id':old['id'] if old else uid(),'student_id':st['id'],'subject_id':sub,'group_id':group,'teacher_id':own,'value':value,**detail,'weight':integer(d.get('weight'),1,10),'title':txt(d.get('title'),120),'comment':str(d.get('comment',''))[:1000],'date':old['date'] if old else today(),'published':bool(d.get('published')),'version':old['version']+1 if old else 1}
         if old and old.get('column_id'):
+            col=next((x for x in s.get('grade_columns',[]) if x['id']==old['column_id']),None)
+            if col:
+                require(row['kind']==col['kind'] and row['title']==col['title'] and row['weight']==col['weight'] and (col['kind']!='points' or row['maximum']==col['maximum']),'Skala i metadane muszą odpowiadać kolumnie')
+                require(not old['published'] or row['published'],'Opublikowany wynik kolumny musi pozostać opublikowany')
             row['column_id']=old['column_id'];row['column_title']=old.get('column_title',old['title']);row['column_weight']=old.get('column_weight',old['weight'])
         elif grade_column:
             row['column_id']=grade_column;row['column_title']=row['title'];row['column_weight']=row['weight']
         from grading import enrich
         enrich(s,d,row,old)
+        if old and old.get('column_id') and not grade_column:
+            col=next((x for x in s.get('grade_columns',[]) if x['id']==old['column_id']),None)
+            if col:col['version']+=1
         if old: s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(old),'at':datetime.now(timezone.utc).isoformat()});s['grades'].remove(old)
         s['grades'].append(row)
     elif a=='grading_policy':
@@ -309,9 +316,12 @@ def command(s,u,a,d,*,grade_column=None):
         return {'column_id':column,'count':len(rows)}
     elif a=='publish_grades':
         require(r=='teacher');group=d.get('group_id');sub=d.get('subject_id');require(can_teach(s,u,group,sub));
+        changed_columns=set()
         for g in s['grades']:
             if g['teacher_id']==own and g['group_id']==group and g['subject_id']==sub and not g['published']:
-                s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'at':datetime.now(timezone.utc).isoformat()});g['published']=True;g['version']+=1
+                s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'at':datetime.now(timezone.utc).isoformat()});g['published']=True;g['version']+=1;changed_columns.add(g.get('column_id'))
+        for col in s.get('grade_columns',[]):
+            if col['id'] in changed_columns:col['version']+=1
     elif a=='assessment_alternatives':
         from workload import alternatives
         require(can_teach(s,u,d.get('group_id'),d.get('subject_id')))
@@ -437,10 +447,12 @@ def command(s,u,a,d,*,grade_column=None):
                 if lock.get('pattern','all') not in ('all',pattern):continue
                 row=next(x for x in pattern_rows(s['schedule'],pattern) if all(x.get(k)==lock.get(k) for k in lock_keys));new_locks.append(copy.deepcopy(row))
         s['locks']=new_locks
-    elif a=='move_lesson':
-        require(r=='director');p=find(s['schedule'],d.get('id'));require(d.get('revision')==s['revision'],'Plan zmienił się');require(not any(x['id']==p['id'] for x in s['locks']),'Najpierw odblokuj lekcję')
+    elif a in ('move_lesson','preview_move_lesson'):
+        require(r=='director');require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany');p=find(s['schedule'],d.get('id'));require(d.get('revision')==s['revision'],'Plan zmienił się');require(not any(x['id']==p['id'] for x in s['locks']),'Najpierw odblokuj lekcję')
         start=max(s['week'],day_of(monday(today()),7));require(within_year(s,day_of(start,4)),'Zmiana poza rokiem szkolnym');require(not any(l['date']>=start for l in s['lessons']) and not any(q['date']>=start for q in s['substitutions']),'Przyszła dokumentacja lub zastępstwa wymagają rozstrzygnięcia')
-        rows=copy.deepcopy(s['schedule']);candidate=find(rows,p['id']);candidate.update(day=integer(d.get('day'),0,4),slot=integer(d.get('slot'),0,7),room_id=d.get('room_id'));errors=validate_schedule(rows,{t['id']:t for t in s['teachers']},{v['id']:v for v in s['rooms']},s['availability']);require(not errors,'; '.join(errors))
+        rows=copy.deepcopy(s['schedule']);candidate=find(rows,p['id']);candidate.update(day=integer(d.get('day'),0,4),slot=integer(d.get('slot'),0,7),room_id=d.get('room_id'));errors=validate_schedule(rows,{t['id']:t for t in s['teachers']},{v['id']:v for v in s['rooms']},s['availability'])
+        if a=='preview_move_lesson':return {'valid':not errors,'errors':errors,'start_week':start,'revision':s['revision']}
+        require(not errors,'; '.join(errors))
         if start>s['week']:
             s['schedule_history'].append({'week':s['week'],'schedule':copy.deepcopy(s['schedule'])});s['week']=start;mapping={x['id']:uid() for x in rows}
             for x in rows:x['id']=mapping[x['id']]
@@ -498,6 +510,11 @@ def command(s,u,a,d,*,grade_column=None):
         require(r=='student');s['personal_tasks'].append({'id':uid(),'owner':u['id'],'title':txt(d.get('title')),'date':valid_date(d.get('date')),'done':False})
     elif a=='toggle_task':
         t=find(s['personal_tasks'],d.get('id'));require(t['owner']==u['id']);t['done']=not t['done']
+    elif a=='class_context':
+        require(r=='teacher');pair=d.get('pair');require(isinstance(pair,str) and pair.count('|')==1,'Nieprawidłowy przydział');group,subject=pair.split('|');require(can_teach(s,u,group,subject),'Brak przydziału')
+        view=d.get('view');sort=d.get('sort','roster');term=d.get('term','all');require(view in ('journal','grades','assessments','class-attendance','class-roster','class-materials') and sort in ('roster','name','number'),'Nieprawidłowy widok');require(isinstance(term,str) and len(term)<=24,'Nieprawidłowy okres')
+        pref=s['preferences'].setdefault(u['id'],{});contexts=pref.setdefault('class_contexts',{});contexts.pop(pair,None);contexts[pair]={'view':view,'sort':sort,'term':term};pref['class_contexts']=dict(list(contexts.items())[-40:]);pref['last_class']=pair
+        return {'ok':True}
     elif a=='favorite_class':
         require(r=='teacher');pair=d.get('pair');require(isinstance(pair,str) and pair.count('|')==1,'Nieprawidłowy przydział')
         group,subject=pair.split('|');require(can_teach(s,u,group,subject),'Brak przydziału')
