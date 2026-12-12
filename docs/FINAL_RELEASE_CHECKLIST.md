@@ -1,0 +1,39 @@
+# Skedio V2 — final release candidate acceptance contract
+
+This is the single closure backlog for V2. Do not start a new cosmetic iteration unless an acceptance criterion fails. Implementation is not equivalent to verified acceptance. Work on synthetic data only until all applicable gates in RELEASE_GATES.md are signed off.
+
+## Evidence and scope
+- Reference green run: 49037369140, commit f94c98dd55c023feb689103f71bbb21f58d0a5c5. All three CI jobs passed; 126 tests, zero skips; 134 screenshots. Large-school engineering fixture: 800 pupils, 32 classes, 36 teachers, 33 rooms, 960 weekly lessons; zero witness validation errors. It is not a real school pilot or a 960-lesson UI benchmark.
+- Final candidate extends this reference: private overview acknowledgement per authorized child, direct day excuses, full subject attendance history, retake explanation, resumable grade drafts, keyed rows, scoped group selection and explicit send limit, reply draft continuity, plan-week notification, Warsaw school clock, coherent headers/queues, keyboard focus in attendance, and narrow dark/large-text regression checks.
+- Current candidate needs a new full green CI and screenshot review. Never copy a failed build into a release baseline.
+
+## A — Engineering and product acceptance (P0 for public synthetic preview)
+
+| ID | Scenario | Acceptance evidence / exit condition |
+|---|---|---|
+| A01 | Continuous integration | All preview-tls, free-host, full-engineering green on exact final SHA, no skipped tests or weakened assertions. |
+| A02 | Core navigation | Every role and all class workspace tabs at 320/360/390/430/768/1024/1440/1920; no viewport overflow, unreachable actions, shifting shell, stale filter or unexpected remount. |
+| A03 | Visual baseline | Review candidate screenshots at actual size, including dense/empty/long labels and dark/large text. Approve an exact SHA and artifact; compare_visuals.py flags differences, not approval. |
+| A04 | Forms and keyboard | Custom selectors/calendar/search, visible focus, Escape/outside, accessible names and error recovery; no lost draft, file-loss warning, no duplicate writes on retry. |
+| A05 | Teacher daily work | Current/next lesson and actual date/time across weekends, holidays, local midnight and DST; opening lesson in one action; topic and attendance suggestions explicitly confirmed; individual and batch saves preserve history and permissions. |
+| A06 | Class work | One assignment context across journal/grades/attendance/assessment/materials/roster; restore last context on another session, stale authorization denied. No duplicated primary routes. |
+| A07 | Gradebook | Four scales, empty columns, exact cell focus, paste, 30 entries and phone sequence, local draft resume, scoped publication and stale versions; audited correction, retake policy and metadata; classification remains separate. |
+| A08 | Calendar | Compare week/day, filters by class/teacher/room, changed/cancelled lessons, holidays, actual durations, direct links; validate collisions before write and again atomically; test dense synthetic 32-class scenario plus real scheduling witness. |
+| A09 | Student | Latest grade reachable in 0–1 actions, read detail and linked retake, correct term/attendance denominator, complete attendance history, planner and school-assigned tasks, latest changes independent of per-child review marker. |
+| A10 | Parent | Select child consistently; verify no cross-child state leak, whole-day excuse opens with correct eligible lessons, duplicate and unauthorized requests blocked; decisions and history visible. |
+| A11 | Communications | Compose groups including >20 via separately confirmed batches, no auto-send, authorized recipients only, recipient count, same-thread reply and attachments/draft preservation; safe stale notification links and dated plan week. |
+| A12 | Operations | Admission and existing guardian link, reassignments/withdrawal, substitution coverage, request queue, document states, year readiness, archive and audit; active/inactive filters correct after refresh. |
+| A13 | Real client accessibility | Physical iOS Safari and Android Chrome, desktop keyboard-only, VoiceOver/TalkBack/NVDA, 200% zoom, reduced motion and focus order. Automated Chromium is necessary but not sufficient. |
+| A14 | Human task time | 3 teachers, 3 students/parents, 1 secretary, 1 director complete synthetic tasks unaided; record errors and times. Targets: current lesson 0 clicks, open 1, change attendance 1, 30 grades <60s after metadata, assessment 3–4 actions plus title, whole-day excuse 3–4 actions. Fix blockers, not individual aesthetic preferences. |
+
+## B — Public synthetic preview and real pilot are separate
+- Preview: rights/license review, public HTTPS deployment, isolated and resettable tenants, resource limits, monitoring, mobile device and accessibility smoke, clear synthetic-only label; verify exact deployed version and rollback. No real student data.
+- Real pilot: complete G2–G7. Named legal operator, agreement and DPIA, independent security audit, school acceptance, normalized storage/access review, actual IdP/MFA, real load test, encrypted PostgreSQL backup/PITR restore, incident procedures/SLO, and current MEN document schemas and official document/signature/retention validation. Secure guardian/student account provisioning via approved identity process, not ad hoc passwords or automatic grants. Time-bound guardian history and enrollment exceptions must be verified.
+- Connectivity: encrypted offline storage with conflict resolution and consented monitored push; attachment quarantine and real scanner before enabling real binary uploads. In-app notifications and demo draft sync do not constitute production push or offline support.
+- External systems (SIO/RSPO, national identity, mObywatel/Junior) require separate authorized agreements and interoperability evidence; not assumed mandatory to demonstrate V2, never pretend integration exists.
+
+## C — Explicitly deferred until pilot evidence
+New calendar event types beyond current school events/tasks/assessments, submissions/feedback workflow, automatic mass messaging, speculative dashboard widgets, comprehensive cosmetic rewrite and integrations without an approved customer requirement. Mixed historical grade series remain read-only until a safe migration policy exists. Finish genuine blockers in A/B; do not loop through arbitrary redesigns.
+
+## Release decision
+A01–A14 and applicable preview infrastructure must pass for a polished public synthetic preview; B's real-pilot controls must pass before any real pupil data. Remaining work is split into engineering remediation, staff/device acceptance and operator/security/legal work. No claim of production readiness from a green build alone.
