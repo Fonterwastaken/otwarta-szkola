@@ -99,3 +99,31 @@ jobs:
       - name: Cleanup
         if: always()
         run: docker rm -f skedio-free-ci || true
+  ux-acceptance:
+    name: ux-acceptance (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install playwright tzdata
+      - run: python -m playwright install --with-deps ${{ matrix.engine }}
+      - run: npm install --prefix "$RUNNER_TEMP/skedio-qa" --no-save --ignore-scripts axe-core@4.10.3
+      - name: Package A browser, accessibility and performance gates
+        run: |
+          python scripts/qa_package_a.py --engine "${{ matrix.engine }}" --axe "$RUNNER_TEMP/skedio-qa/node_modules/axe-core/axe.min.js" --output qa-review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-review-${{ matrix.engine }}
+          path: qa-review/
+          if-no-files-found: warn
