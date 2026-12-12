@@ -21,6 +21,48 @@ class Browser(unittest.TestCase):
                             page.locator('.sidebar .nav button').nth(i).click();page.wait_for_timeout(40);self.assertTrue(page.locator('h1').is_visible())
                     page.locator('#role').select_option('director');page.locator('#role option[value="director"][selected]').wait_for(state='attached');expect(page.locator('#role')).to_have_value('director');page.locator('.sidebar [data-id=plan]').click();page.locator('[data-action=generate]').click();page.locator('#modal-form button[type=submit]').click();page.locator('[data-action=publish-plan]').wait_for();self.assertIn('38',page.locator('main').inner_text());page.locator('#role').select_option('student');page.locator('#role option[value="student"][selected]').wait_for(state='attached');expect(page.locator('#role')).to_have_value('student');page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(120);page.locator('.mobile-nav [data-id=plan]').click();self.assertTrue(page.locator('.lesson-list-mobile').is_visible());self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'));self.assertEqual(errors,[]);browser.close()
             finally: server.shutdown();server.server_close();thread.join()
+    def test_workspace_visual_review(self):
+        from playwright.sync_api import expect
+        with tempfile.TemporaryDirectory() as tmp:
+            server=App(('127.0.0.1',0),str(Path(tmp)/'demo.sqlite'),public_demo=True)
+            thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            try:
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or (None if os.environ.get('CI') else shutil.which('chromium')),args=['--no-sandbox'])
+                    p=browser.new_page(viewport={'width':1440,'height':1000});errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+                    output=os.environ.get('SKEDIO_SCREENSHOTS')
+                    if output: Path(output).mkdir(parents=True,exist_ok=True)
+                    def capture(name):
+                        if output:p.screenshot(path=str(Path(output)/(name+'.png')),animations='disabled',full_page=True)
+                    p.goto(f'http://127.0.0.1:{server.server_port}/')
+                    p.locator('[data-action=login][data-id=teacher]').wait_for();capture('00-landing')
+                    p.locator('[data-action=login][data-id=teacher]').click();p.locator('.dashboard').wait_for()
+                    for role in ('teacher','student','parent','director','secretary','admin'):
+                        p.set_viewport_size({'width':1440,'height':1000})
+                        p.locator('#role').select_option(role)
+                        p.locator(f'#role option[value="{role}"][selected]').wait_for(state='attached')
+                        expect(p.locator('.layout')).to_have_attribute('data-role',role)
+                        expect(p.locator('.dashboard')).to_be_visible()
+                        self.assertTrue(p.locator('.sidebar-search').is_visible())
+                        capture(role+'-desktop')
+                        p.set_viewport_size({'width':390,'height':844})
+                        expect(p.locator('.mobile-nav')).to_be_visible()
+                        self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
+                        capture(role+'-mobile')
+                    p.set_viewport_size({'width':1440,'height':1000})
+                    p.locator('#role').select_option('secretary')
+                    p.locator('#role option[value="secretary"][selected]').wait_for(state='attached')
+                    p.locator('.sidebar [data-id=people]').click()
+                    expect(p.locator('.records-table')).to_be_visible();capture('secretary-records')
+                    p.locator('#people-filter').fill('zzzz-no-match')
+                    expect(p.locator('#people-empty')).to_be_visible()
+                    expect(p.locator('#people-count')).to_have_text('0 wyników')
+                    p.locator('#people-filter').fill('')
+                    expect(p.locator('#people-empty')).to_be_hidden()
+                    self.assertGreater(p.locator('.records-table tbody tr:visible').count(),0)
+                    self.assertEqual(errors,[]);browser.close()
+            finally:server.shutdown();server.server_close();thread.join()
+
 if __name__=='__main__':unittest.main()
 
 @unittest.skipUnless(os.environ.get('SKEDIO_BROWSER_TEST')=='1','Set SKEDIO_BROWSER_TEST=1 to run Chromium smoke tests')
