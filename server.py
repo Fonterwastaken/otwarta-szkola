@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
-from domain import DAYS,TIMES,STATUSES,monday,day_of,average,attendance_summary,solve_schedule,validate_schedule,week_pattern,pattern_rows
+from domain import DAYS,TIMES,STATUSES,monday,day_of,average,attendance_summary,solve_schedule,validate_schedule,week_pattern,pattern_rows,school_today,SCHOOL_TIMEZONE
 from seed import seed,ROLES
 from storage import Storage
 from scheduler import solve as advanced_solve
@@ -31,7 +31,7 @@ def find(rows,id):
     require(row is not None,'Nie znaleziono rekordu'); return row
 
 def uid(): return uuid.uuid4().hex[:16]
-def today(): return date.today().isoformat()
+def today(): return school_today().isoformat()
 def txt(v,n=200):
     require(isinstance(v,str) and 0<len(v.strip())<=n,'Nieprawidłowa długość tekstu'); return v.strip()
 def valid_date(v):
@@ -95,12 +95,13 @@ def base_projection(s,u):
 def projection(s,u):
     from extensions import extra_projection
     v=base_projection(s,u)
+    v['school_timezone']=SCHOOL_TIMEZONE
     v['me']={k:x for k,x in v['me'].items() if k not in ('password_hash','password_salt','oidc_issuer','oidc_sub')}
     if u['role'] in ('student','parent'):
         v['messages']=[{**m,'to':[u['id']] if m['from']!=u['id'] else m['to'],'read_by':[u['id']] if u['id'] in m['read_by'] else []} for m in v['messages']]
     if u['role'] in ('teacher','student','parent'):
         from extensions import plan_for
-        start=date.today()
+        start=school_today()
         ids=related_students(s,u);remaining=set(ids) if u['role']!='teacher' else {'teacher'}
         future=[]
         for offset in range(1,29):
