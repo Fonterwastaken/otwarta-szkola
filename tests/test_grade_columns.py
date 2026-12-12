@@ -1,9 +1,10 @@
 import unittest
 from server import command
 from seed import seed
+from storage import upgrade
 class GradeColumns(unittest.TestCase):
     def test_column_identity_and_correction(self):
-        s=seed();u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'] and len(x['student_ids'])>=2)
+        s=upgrade(seed());u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'] and len(x['student_ids'])>=2)
         d=dict(group_id=q['group_id'],subject_id=q['subject_id'],title='Test',weight=1,published=False,rows=[dict(student_id=x,value=5) for x in q['student_ids'][:2]])
         r=command(s,u,'bulk_grades',d);r2=command(s,u,'bulk_grades',d)
         self.assertNotEqual(r['column_id'],r2['column_id'])

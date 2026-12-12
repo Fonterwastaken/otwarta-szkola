@@ -227,8 +227,10 @@ def command(s,u,a,d,*,grade_column=None):
         value,detail=grade_value(d); old=next((g for g in s['grades'] if g['id']==d.get('id')),None)
         require(not d.get('id') or old is not None,'Nie znaleziono oceny');require(not old or old['teacher_id']==own and old['student_id']==st['id'] and old['subject_id']==sub and old.get('group_id',group)==group and old['version']==d.get('version'),'Konflikt wersji lub brak uprawnień')
         row={'id':old['id'] if old else uid(),'student_id':st['id'],'subject_id':sub,'group_id':group,'teacher_id':own,'value':value,**detail,'weight':integer(d.get('weight'),1,10),'title':txt(d.get('title'),120),'comment':str(d.get('comment',''))[:1000],'date':old['date'] if old else today(),'published':bool(d.get('published')),'version':old['version']+1 if old else 1}
-        if old and old.get('column_id'):row['column_id']=old['column_id']
-        elif grade_column:row['column_id']=grade_column
+        if old and old.get('column_id'):
+            row['column_id']=old['column_id'];row['column_title']=old.get('column_title',old['title']);row['column_weight']=old.get('column_weight',old['weight'])
+        elif grade_column:
+            row['column_id']=grade_column;row['column_title']=row['title'];row['column_weight']=row['weight']
         from grading import enrich
         enrich(s,d,row,old)
         if old: s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(old),'at':datetime.now(timezone.utc).isoformat()});s['grades'].remove(old)
@@ -237,9 +239,12 @@ def command(s,u,a,d,*,grade_column=None):
         from grading import set_policy
         return set_policy(s,u,d)
     elif a=='bulk_grades':
-        require(r=='teacher');rows=d.get('rows');require(isinstance(rows,list) and 1<=len(rows)<=100,'Nieprawidłowa lista');require(len({x.get('student_id') for x in rows})==len(rows),'Powtórzony uczeń')
+        require(r=='teacher');rows=d.get('rows');require(isinstance(rows,list) and 1<=len(rows)<=100 and all(isinstance(x,dict) for x in rows),'Nieprawidłowa lista');require(len({x.get('student_id') for x in rows})==len(rows),'Powtórzony uczeń')
         column=uid()
-        for row in rows: command(s,u,'save_grade',{**d,**row,'id':None},grade_column=column)
+        for row in rows:
+            require(isinstance(row,dict),'Nieprawidłowy wynik')
+            fields={k:v for k,v in row.items() if k in ('student_id','value','kind','maximum','symbol','description','comment')}
+            command(s,u,'save_grade',{**d,**fields,'id':None,'retake_of':None},grade_column=column)
         return {'column_id':column,'count':len(rows)}
     elif a=='publish_grades':
         require(r=='teacher');group=d.get('group_id');sub=d.get('subject_id');require(can_teach(s,u,group,sub));

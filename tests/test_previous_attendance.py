@@ -2,11 +2,12 @@ import unittest
 from unittest.mock import patch
 from server import command, DomainError
 from seed import seed
+from storage import upgrade
 from domain import day_of
 
 class PreviousAttendance(unittest.TestCase):
     def test_scoped_previous_attendance(self):
-        s=seed();day=day_of(s['week'],0)
+        s=upgrade(seed());day=day_of(s['week'],0)
         # Explicit fixture with two consecutive periods and different teachers.
         p,q=s['schedule'][0:2]
         p.update(day=0,slot=0,group_id='4B',student_ids=['s1','s2','s3'],teacher_id='t2',pattern='all')
