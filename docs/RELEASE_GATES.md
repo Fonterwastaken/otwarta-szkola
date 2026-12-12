@@ -1,5 +1,7 @@
 # Release gates — no real school data until G7 passes
 
+Engineering evidence update: PR #8 reference run 49037369140 completed with all three CI jobs green, 126 tests, native Chromium screenshots and an 800-pupil/960-lesson scheduling fixture. This supersedes historical RC2 local-test limitations for that exact SHA only; the final candidate and real pilot require their own sign-offs. See FINAL_RELEASE_CHECKLIST.md.
+
 The executable local checks are evidence, not release authorization. No automatic legal/security approval is inferred from test counts. Each gate must have a real operator, reviewed evidence and a sign-off.
 
 | Gate | State after v1.0 RC2 | Required next evidence / owner |
