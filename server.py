@@ -643,6 +643,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlparse(self.path).path
         if p=='/api/health':return self.reply(200,{'status':'ok','mode':'demo' if self.server.demo else 'authenticated-test'})
+        if p=='/api/version':
+            value=os.environ.get('SKEDIO_RELEASE_SHA') or os.environ.get('RENDER_GIT_COMMIT','')
+            sha=value.lower() if len(value)==40 and all(c in '0123456789abcdefABCDEF' for c in value) else None
+            return self.reply(200,{'sha':sha,'synthetic_preview':self.server.public_demo})
         if p=='/api/ready':
             try:
                 with self.server.store.connect() as c:self.server.store.sql(c,'SELECT 1').fetchone()
