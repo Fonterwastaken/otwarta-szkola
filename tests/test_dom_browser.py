@@ -49,17 +49,25 @@ class DOMBrowser(unittest.TestCase):
                     routes=0;mobile_routes=0
                     for role in ['student','parent','teacher','director','secretary','admin']:
                         p.locator('#role').select_option(role);p.wait_for_function('(r)=>document.querySelector("#role").value===r && document.querySelector("#role").selectedOptions[0].defaultSelected',arg=role)
+                        p.locator('.sidebar [data-id=today]').click()
+                        p.evaluate("window.shellHeader=document.querySelector('.topbar');window.shellSidebar=document.querySelector('.sidebar')")
+                        origin=p.locator('h1').bounding_box()['x']
                         for i in range(p.locator('.sidebar .nav button').count()):
                             p.locator('.sidebar .nav button').nth(i).click();p.wait_for_timeout(30);self.assertTrue(p.locator('h1').is_visible());routes+=1
+                            self.assertTrue(p.evaluate("window.shellHeader===document.querySelector('.topbar') && window.shellSidebar===document.querySelector('.sidebar')"))
+                            self.assertAlmostEqual(p.locator('h1').bounding_box()['x'],origin,delta=1)
                         paths=p.locator('.sidebar .nav button').evaluate_all('(bs)=>[...new Set(bs.map(b=>b.dataset.id))]')
                         p.set_viewport_size({'width':390,'height':844});p.wait_for_timeout(80)
                         p.locator('.mobile-nav [data-id=today]').click()
-                        self.assertEqual(p.locator('.dash-metric').count(),2 if role=='admin' else 4)
-                        self.assertTrue(p.locator('.dash-metric').first.is_visible())
-                        for tile in p.locator('.dash-metric').all():
-                            self.assertTrue(tile.evaluate('(e)=>{const r=e.getBoundingClientRect();return r.width>=44 && r.height>=44 && r.left>=0 && r.right<=innerWidth}'),role+' metric clipped')
-                        p.locator('.dash-metric').first.click()
-                        self.assertTrue(p.locator('h1').is_visible())
+                        count=0 if role in ('teacher','student','parent') else 2 if role=='admin' else 4
+                        self.assertEqual(p.locator('.dash-metric').count(),count)
+                        if count:
+                            for tile in p.locator('.dash-metric').all():
+                                self.assertTrue(tile.evaluate('(e)=>{const r=e.getBoundingClientRect();return r.width>=44 && r.height>=44 && r.left>=0 && r.right<=innerWidth}'),role+' metric clipped')
+                            p.locator('.dash-metric').first.click()
+                            self.assertTrue(p.locator('h1').is_visible())
+                        else:
+                            self.assertTrue(p.locator('.priority-work').is_visible())
                         p.locator('.mobile-nav [data-id=settings]').click()
                         self.assertTrue(p.locator('.quick-tile').first.is_visible())
                         for target in paths:
