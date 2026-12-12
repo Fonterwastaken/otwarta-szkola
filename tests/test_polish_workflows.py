@@ -9,7 +9,7 @@ class PolishWorkflows(unittest.TestCase):
         s=upgrade(seed());t=next(x for x in s['users'] if x['id']=='teacher');u=next(x for x in s['users'] if x['id']=='student')
         groups=projection(s,t)['contact_groups'];self.assertTrue(groups)
         allowed={x['id'] for x in projection(s,t)['contacts']}
-        self.assertTrue(all(set(g['ids'])<=allowed and len(g['ids'])<=20 for g in groups))
+        self.assertTrue(all(set(g['ids'])<=allowed and g['count']==len(g['ids']) for g in groups))
         command(s,t,'send_message',dict(to=[u['id']],title='Test',body='Treść'))
         m=s['messages'][-1];command(s,u,'send_message',dict(to=[t['id']],thread_id=m['thread_id'],body='Odpowiedź'))
         self.assertTrue(s['messages'][-1]['title'].startswith('Re:'))
@@ -76,3 +76,52 @@ class PolishWorkflows(unittest.TestCase):
             self.assertNotIn('class_contexts',projection(fresh,student)['preferences'])
             for actor,data in [('student',args),('teacher',{**args,'pair':'bad|bad'}),('teacher',{**args,'view':'bad'})]:
                 with self.assertRaises(DomainError):store.change(actor,'class_context',data)
+
+    def test_large_recipient_group_does_not_expand_send_authority(self):
+        s=upgrade(seed());t=next(x for x in s['users'] if x['id']=='teacher')
+        q=next(x for x in s['requirements'] if x['teacher_id']==t['teacher_id'])
+        g=next(x for x in s['groups'] if x['id']==q['group_id'])
+        for i in range(25):
+            sid='synthetic-'+str(i);actor='parent-'+sid
+            s['students'].append(dict(id=sid,name='Synthetic',class_id=g['id'],number=100+i,active=True))
+            if sid not in q['student_ids']:q['student_ids'].append(sid)
+            if sid not in g['student_ids']:g['student_ids'].append(sid)
+            s['users'].append(dict(id=actor,name='Synthetic guardian',role='parent',children=[sid],active=True))
+        result=projection(s,t)
+        group=next(x for x in result['contact_groups'] if x['name']==g['name']+' · Opiekunowie')
+        self.assertGreater(group['count'],20)
+        self.assertTrue(set(group['ids'])<={x['id'] for x in result['contacts']})
+        with self.assertRaises(DomainError):command(s,t,'send_message',dict(to=group['ids'],title='Test',body='Treść'))
+        batch=group['ids'][:20]
+        command(s,t,'send_message',dict(to=batch,title='Test',body='Treść'))
+        self.assertEqual(s['messages'][-1]['to'],batch)
+        receiver=next(x for x in s['users'] if x['id']==batch[0])
+        self.assertEqual(next(x for x in projection(s,receiver)['messages'] if x['id']==s['messages'][-1]['id'])['to'],[receiver['id']])
+
+    def test_overview_marker_is_child_scoped_and_not_a_register_change(self):
+        from datetime import datetime, timezone, timedelta
+        from server import Store
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            store=Store(str(Path(tmp)/'school.db'));s=store.get()
+            parent=next(x for x in s['users'] if x['id']=='parent')
+            sid=parent['children'][0];other=parent['children'][1]
+            now=(datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat()
+            store.change('parent','overview_seen',dict(student_id=sid,at=now))
+            fresh=store.get()
+            self.assertEqual(fresh['revision'],s['revision'])
+            self.assertEqual(fresh['audit'],s['audit'])
+            self.assertEqual(fresh['outbox'],s['outbox'])
+            self.assertEqual(projection(fresh,parent)['preferences']['overview_seen'],{sid:now})
+            self.assertNotIn(other,projection(fresh,parent)['preferences']['overview_seen'])
+            with self.assertRaises(DomainError):store.change('student','overview_seen',dict(student_id=other,at=now))
+            with self.assertRaises(DomainError):store.change('parent','overview_seen',dict(student_id=sid,at=(datetime.now(timezone.utc)+timedelta(days=1)).isoformat()))
+
+    def test_schedule_notification_has_exact_published_week(self):
+        from notifications import emit_events
+        s=upgrade(seed())
+        before={k:copy.deepcopy(s[k]) for k in ('grades','messages','requests','assessments','documents')}
+        emit_events(before,s,'director','publish_schedule')
+        event=next(x for x in s['outbox'] if x['kind']=='plan')
+        self.assertEqual(event['target_week'],s['week'])
