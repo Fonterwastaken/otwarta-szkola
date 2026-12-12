@@ -294,6 +294,8 @@ def command(s,u,a,d,*,grade_column=None):
             require(isinstance(row,dict),'Nieprawidłowy wynik')
             fields={k:v for k,v in row.items() if k in ('student_id','value','kind','maximum','symbol','description','comment')}
             command(s,u,'save_grade',{**d,**fields,'id':None,'retake_of':None},grade_column=column)
+        from storage import migrate_grade_columns
+        migrate_grade_columns(s)
         return {'column_id':column,'count':len(rows)}
     elif a=='publish_grades':
         require(r=='teacher');group=d.get('group_id');sub=d.get('subject_id');require(can_teach(s,u,group,sub));
@@ -466,11 +468,16 @@ def command(s,u,a,d,*,grade_column=None):
         require(r=='student');s['personal_tasks'].append({'id':uid(),'owner':u['id'],'title':txt(d.get('title')),'date':valid_date(d.get('date')),'done':False})
     elif a=='toggle_task':
         t=find(s['personal_tasks'],d.get('id'));require(t['owner']==u['id']);t['done']=not t['done']
+    elif a=='favorite_class':
+        require(r=='teacher');pair=d.get('pair');require(isinstance(pair,str) and pair.count('|')==1,'Nieprawidłowy przydział')
+        group,subject=pair.split('|');require(can_teach(s,u,group,subject),'Brak przydziału')
+        pref=s['preferences'].setdefault(u['id'],{});old=pref.get('favorite_classes',[])
+        pref['favorite_classes']=[x for x in old if x!=pair] if pair in old else [pair,*old][:12]
     elif a=='preferences':
         theme=d.get('theme','light');require(theme in ('light','dark'));previous=s['preferences'].get(u['id'],{});kinds=d.get('notification_kinds',previous.get('notification_kinds',['grades','messages','requests','plan','assessments']));require(isinstance(kinds,list) and all(isinstance(k,str) and k in ('grades','messages','requests','plan','assessments') for k in kinds),'Nieprawidłowe preferencje')
         import re
         start=d.get('quiet_start',previous.get('quiet_start',''));end=d.get('quiet_end',previous.get('quiet_end',''));require(isinstance(start,str) and isinstance(end,str) and ((start==end=='') or (bool(re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]',start)) and bool(re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]',end)) and start!=end)),'Ustaw obie różne godziny ciszy lub pozostaw puste')
-        s['preferences'][u['id']]={'theme':theme,'large':bool(d.get('large')),'notifications':bool(d.get('notifications',True)),'notification_kinds':list(dict.fromkeys(kinds)),'quiet_start':start,'quiet_end':end}
+        s['preferences'][u['id']]={**previous,'theme':theme,'large':bool(d.get('large')),'notifications':bool(d.get('notifications',True)),'notification_kinds':list(dict.fromkeys(kinds)),'quiet_start':start,'quiet_end':end}
     elif a=='import_students':
         require(r=='secretary');raw=txt(d.get('csv'),20000);reader=csv.DictReader(io.StringIO(raw));require(reader.fieldnames==['name','group_id'],'Nagłówki CSV: name,group_id');rows=list(reader);require(1<=len(rows)<=100,'Maksymalnie 100 wierszy');require(len({(x['name'],x['group_id']) for x in rows})==len(rows),'Duplikaty w pliku');existing={(x['name'],x['class_id']) for x in s['students']};require(not any((x['name'],x['group_id']) in existing for x in rows),'Uczeń już istnieje');
         for row in rows: command(s,u,'add_student',row)

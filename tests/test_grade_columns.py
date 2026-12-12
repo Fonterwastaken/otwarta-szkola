@@ -39,3 +39,15 @@ class GradeColumns(unittest.TestCase):
             fresh=Store(path).get()
             self.assertTrue(any(x['id']==col for x in fresh['grade_columns']))
             self.assertFalse(any(g.get('column_id')==col for g in fresh['grades']))
+
+    def test_homogeneous_bulk_becomes_editable_column(self):
+        s=upgrade(seed());u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'] and len(x['student_ids'])>=2)
+        r=command(s,u,'bulk_grades',dict(group_id=q['group_id'],subject_id=q['subject_id'],title='Series',weight=1,published=False,rows=[dict(student_id=q['student_ids'][0],value=5)]))
+        col=next(x for x in s['grade_columns'] if x['id']==r['column_id'])
+        command(s,u,'column_results',dict(column_id=col['id'],version=1,rows=[dict(student_id=q['student_ids'][1],value=4)]))
+        self.assertEqual(len([g for g in s['grades'] if g.get('column_id')==col['id']]),2)
+    def test_favorite_class_keeps_preferences(self):
+        s=upgrade(seed());u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id']);pair=q['group_id']+'|'+q['subject_id']
+        command(s,u,'favorite_class',dict(pair=pair));command(s,u,'preferences',dict(theme='dark'))
+        self.assertEqual(s['preferences'][u['id']]['favorite_classes'],[pair])
+        command(s,u,'favorite_class',dict(pair=pair));self.assertEqual(s['preferences'][u['id']]['favorite_classes'],[])
