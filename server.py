@@ -184,10 +184,14 @@ def candidates(s,p,d):
 
 def command(s,u,a,d,*,grade_column=None):
     r=u['role']; ids=related_students(s,u); own=u.get('teacher_id')
-    if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch'}:
+    if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch','set_lesson_minutes'}:
         require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
     from school_workflows import ACTIONS, execute as workflow_execute
     if a in ACTIONS:return workflow_execute(s,u,a,d)
+    if a=='set_lesson_minutes':
+        require(r=='director' and d.get('revision')==s['revision'],'Brak uprawnień lub zmiana danych')
+        s['school']['lesson_minutes']=integer(d.get('minutes'),5,55)
+        return {'ok':True}
     if a=='previous_attendance':
         # Only the effective teacher of this lesson may see a minimal attendance suggestion.
         require(r=='teacher')
