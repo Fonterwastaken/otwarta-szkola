@@ -5,13 +5,13 @@ This is the single closure backlog for V2. Do not start a new cosmetic iteration
 ## Evidence and scope
 - Reference green run: 49037369140, commit f94c98dd55c023feb689103f71bbb21f58d0a5c5. All three CI jobs passed; 126 tests, zero skips; 134 screenshots. Large-school engineering fixture: 800 pupils, 32 classes, 36 teachers, 33 rooms, 960 weekly lessons; zero witness validation errors. It is not a real school pilot or a 960-lesson UI benchmark.
 - Final candidate extends this reference: private overview acknowledgement per authorized child, direct day excuses, full subject attendance history, retake explanation, resumable grade drafts, keyed rows, scoped group selection and explicit send limit, reply draft continuity, plan-week notification, Warsaw school clock, coherent headers/queues, keyboard focus in attendance, and narrow dark/large-text regression checks.
-- Current candidate needs a new full green CI and screenshot review. Never copy a failed build into a release baseline.
+- V2 reference run 49039144443 subsequently passed 130 tests and all three existing jobs, with 147 PNGs. Package A extends this exact reference with three additional native browser jobs, automated accessibility reports, full-size synthetic UI stress, reviewed visual comparisons and versioned host/rollback checks. See [QA_PACKAGE_A.md](QA_PACKAGE_A.md) for precise evidence and remaining manual acceptance. Never copy a failed build into a release baseline.
 
 ## A — Engineering and product acceptance (P0 for public synthetic preview)
 
 | ID | Scenario | Acceptance evidence / exit condition |
 |---|---|---|
-| A01 | Continuous integration | All preview-tls, free-host, full-engineering green on exact final SHA, no skipped tests or weakened assertions. |
+| A01 | Continuous integration | All preview-tls, free-host, full-engineering and ux-acceptance (Chromium, Firefox, WebKit) green on exact final SHA, no skipped tests or weakened assertions. |
 | A02 | Core navigation | Every role and all class workspace tabs at 320/360/390/430/768/1024/1440/1920; no viewport overflow, unreachable actions, shifting shell, stale filter or unexpected remount. |
 | A03 | Visual baseline | Review candidate screenshots at actual size, including dense/empty/long labels and dark/large text. Approve an exact SHA and artifact; compare_visuals.py flags differences, not approval. |
 | A04 | Forms and keyboard | Custom selectors/calendar/search, visible focus, Escape/outside, accessible names and error recovery; no lost draft, file-loss warning, no duplicate writes on retry. |
