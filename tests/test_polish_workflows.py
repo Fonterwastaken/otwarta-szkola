@@ -125,3 +125,10 @@ class PolishWorkflows(unittest.TestCase):
         emit_events(before,s,'director','publish_schedule')
         event=next(x for x in s['outbox'] if x['kind']=='plan')
         self.assertEqual(event['target_week'],s['week'])
+
+    def test_school_clock_uses_warsaw_midnight_and_dst(self):
+        from datetime import datetime, timezone
+        from domain import school_today
+        self.assertEqual(school_today(datetime(2026,12,12,23,30,tzinfo=timezone.utc)).isoformat(),'2026-12-13')
+        self.assertEqual(school_today(datetime(2026,7,10,22,30,tzinfo=timezone.utc)).isoformat(),'2026-07-11')
+        self.assertEqual(school_today(datetime(2026,12,12,22,30,tzinfo=timezone.utc)).isoformat(),'2026-12-12')
