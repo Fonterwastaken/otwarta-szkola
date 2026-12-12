@@ -453,10 +453,16 @@ def command(s,u,a,d,*,grade_column=None):
         from school_admin import leave_school
         return leave_school(s,u,d)
     elif a=='add_student':
-        require(r=='secretary');name=txt(d.get('name'),100);group=find(s['groups'],d.get('group_id'));number=max([x['number'] for x in s['students'] if x['class_id']==group['id']]+[0])+1;st={'id':uid(),'name':name,'class_id':group['id'],'number':number,'active':True};s['students'].append(st);group['student_ids'].append(st['id']);
-        for x in s['requirements']+s['schedule']:
-            if x['group_id']==group['id']:x['student_ids'].append(st['id'])
-        require(not validate_schedule(s['schedule'],{t['id']:t for t in s['teachers']},{v['id']:v for v in s['rooms']}),'Przekroczona pojemność sal')
+        require(r=='secretary');name=txt(d.get('name'),100);group=find(s['groups'],d.get('group_id'));number=max([x['number'] for x in s['students'] if x['class_id']==group['id']]+[0])+1;st={'id':uid(),'name':name,'class_id':group['id'],'number':number,'active':True}
+        # Stage independent rosters: seed/solver rows may share the same list.
+        # Validate before mutating any school records.
+        def with_student(row):
+            return {**row,'student_ids':[*row['student_ids'],st['id']]} if row['group_id']==group['id'] else row
+        schedule=[with_student(x) for x in s['schedule']]
+        require(not validate_schedule(schedule,{t['id']:t for t in s['teachers']},{v['id']:v for v in s['rooms']}),'Przekroczona pojemność sal')
+        s['students'].append(st);group['student_ids']=[*group['student_ids'],st['id']]
+        s['requirements']=[with_student(x) for x in s['requirements']]
+        s['schedule']=schedule
         return {'student_id':st['id']}
     elif a=='document':
         require(r=='secretary');st=find(s['students'],d.get('student_id'));kind=txt(d.get('type'),100);s['documents'].append({'id':uid(),'student_id':st['id'],'type':kind,'date':today(),'body':f"DEMONSTRACJA – DOKUMENT NIEOFICJALNY\n{kind}\nUczeń: {st['name']}\nOddział: {st['class_id']}\n{s['school']['name']}",'status':'Szkic','version':1,'created_by':u['id']})
