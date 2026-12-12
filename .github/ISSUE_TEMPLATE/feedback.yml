@@ -1,0 +1,62 @@
+name: "Opinia o Skedio"
+description: "Zgłoś błąd, problem z użytecznością lub propozycję."
+title: "[Feedback]: "
+body:
+  - type: markdown
+    attributes:
+      value: "To publiczne zgłoszenie. Używaj wyłącznie fikcyjnych danych. Nie zamieszczaj nazwisk, danych uczniów, haseł ani zrzutów zawierających dane osobowe."
+  - type: dropdown
+    id: category
+    attributes:
+      label: Rodzaj zgłoszenia
+      options:
+        - Błąd
+        - Problem z interfejsem lub responsywnością
+        - Propozycja
+        - Pytanie o testowanie w szkole
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Rola demonstracyjna
+      options:
+        - Uczeń
+        - Rodzic
+        - Nauczyciel
+        - Dyrekcja
+        - Sekretariat
+        - Administrator
+        - Strona wejścia
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Ekran lub funkcja
+      placeholder: "np. Plan lekcji"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Co się stało?
+      description: "Opisz kroki i rezultat na fikcyjnych danych."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Co powinno się stać?
+  - type: input
+    id: device
+    attributes:
+      label: Urządzenie i przeglądarka
+      placeholder: "np. iPhone, Safari"
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Prywatność
+      options:
+        - label: "Nie umieszczam danych osobowych ani rzeczywistych danych szkoły."
+          required: true
