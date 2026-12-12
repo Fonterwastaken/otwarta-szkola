@@ -1,17 +1,20 @@
-# Skedio 2.0 status
-Baseline: PR #6 merged; all three jobs green on both events. Render not independently verified.
-| Requirement | Baseline |
-|---|---|
-| F01 | Partial — canonical shell, old component CSS remains |
-| F02 | Partial — class/term selector, remaining native controls |
-| T01/S01 | Partial — lean home, no live independent clock |
-| T02 | Partial — lesson drawer, attendance proposal, no full workspace |
-| T03 | Partial — shared tabs, no favorites or attendance matrix |
-| T04 | Partial — numeric batches with grade column IDs, no empty entity or inline editing |
-| C01 | Partial — weekly grid/day list, no full event calendar |
-| S02 | Partial — subject results and term filter, no exact grade detail or chronology |
-| S03 | Partial — personal tasks, exams, missed topics |
-| M01 | Partial — message list and drawer |
-| M02 | Partial — unified palette, notifications lack object IDs |
-| O01 | Partial — existing workflows, not unified queues |
-| Q01 | Partial — green foundation CI, no physical device/usability acceptance |
+# Skedio 2.0 — implementation comparison
+Source of truth: SKEDIO_V2_SPEC.md. Status is code presence, not release acceptance.
+Baseline PR #6: merged, three CI jobs passed on push and pull request. PR #7: latest code staged on redesign/v2-workspaces, pending full CI/merge. Free-host and TLS succeeded on earlier PR #7 commits. Render not verified.
+| Requirement | Implemented in PR #6/#7 | Remaining before full acceptance |
+|---|---|---|
+| F01 | Stable shell, canonical insets, lean dashboards, shared controls, tighter calendar and inbox | Remaining legacy component CSS cleanup, incremental rendering of arbitrary main content, visual regression screenshots and manual visual QA |
+| F02 | App-rendered select and searchable long choices; date grid, quick dates, min/max; outside/Escape; native values retained | Full multi-select/segmented controls, date workload preview before choice, time picker, collision and accessibility testing on real devices |
+| T01 | Current/next lesson and actual-day agenda; pending tasks, live 30-second refresh, holiday fallback | Clock/timezone and live-state tests; further human usability review |
+| T02 | Previous attendance, curriculum suggestion, exception filter, full-width lesson overlay, contextual grades/exams/tasks, sticky save | True routable full workspace with persistent tabs; one-click safe topic adoption and independently tested attendance flow |
+| T03 | Shared class context, attendance matrix, materials/tasks, student profile | Favorites, full attendance history/date filter, removing redundant navigation and preserving per-class tab |
+| T04 | Persisted empty columns, four scales, optional assessment link, inline entry, paste, draft/version checks, metadata before publication, scoped publish | Column migration for old batches, sorting/filter, mobile sequential mode for nonnumeric scales, correction/retake behavior at column level; actual time measurement |
+| C01 | Week grid + day list, date jump, filters, assessment events, current-slot highlight | True proportional time axis and live line, all event types, sticky calendar header, conflict visualization and director editor |
+| S01 | Lean home, current/next and remaining lessons, exact grade, upcoming tasks | Complete changes feed since last visit, real-time transition/holiday acceptance |
+| S02 | Chronological grades and exact detail, semester selection, simple attendance summary, day-based excuses | Direct attendance primary navigation, precise excuse status per row, all retake/classification detail and historical filters |
+| S03 | Durable assigned tasks, student personal preparation tracking, list/14-day view, separate completion from official deadline | Reminders, full calendar/month view, optional submission/feedback and historical enrollment handling |
+| M01 | Split inbox, mobile detail/back, existing thread IDs, unread/sent/announcement filters, inline reply, attachment drawer, searchable recipient | Multi-recipient/group picker, unread per thread, optional reply subjects at domain level, full search across all thread messages |
+| M02 | Single palette with context tie-break, exact grade/message/request/assessment/document targets and safe fallbacks | Target for specific plan changes, old notifications without targets, richer context ranking and read tracking |
+| O01 | Student profile, request status queues, day selection, prioritized draft substitutions, readable common audit operations | Complete substitution workspace, staged generator, admission wizard, document queues, year checklist redesign, settings/tools separation, full audit mapping |
+| Q01 | Existing tests preserved and revised for new interactions; new domain tests, browser tests, landing viewport matrix | Full CI latest commit, screenshot baselines across all roles/sizes, long/empty/large-text/dark stress, real iOS/Android, screen readers and human timed flows |
+No claim that all requirements or visual bugs are completed. Do not merge failing CI or use real student data without existing release gates.

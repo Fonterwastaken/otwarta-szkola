@@ -27,3 +27,15 @@ class GradeColumns(unittest.TestCase):
         command(s,u,'publish_grade_column',dict(column_id=col,version=2))
         self.assertTrue(g['published'])
         with self.assertRaises(DomainError):command(s,u,'column_results',dict(column_id=col,version=3,rows=[dict(student_id=q['student_ids'][0],value=16,version=g['version'])]))
+
+    def test_persistent_empty_column(self):
+        import tempfile
+        from pathlib import Path
+        from server import Store
+        with tempfile.TemporaryDirectory() as tmp:
+            path=str(Path(tmp)/'school.db');store=Store(path);s=store.get()
+            u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'])
+            col=store.change(u['id'],'create_grade_column',dict(group_id=q['group_id'],subject_id=q['subject_id'],title='Persistent',weight=1,kind='numeric'))['result']['column_id']
+            fresh=Store(path).get()
+            self.assertTrue(any(x['id']==col for x in fresh['grade_columns']))
+            self.assertFalse(any(g.get('column_id')==col for g in fresh['grades']))
