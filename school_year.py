@@ -9,8 +9,8 @@ CONDUCT = ('Wzorowe','Bardzo dobre','Dobre','Poprawne','Nieodpowiednie','Naganne
 YEAR_ACTIONS = {'conduct_grade','year_preview','year_close','next_year_preview','next_year_start','historical_results','report_preview','calendar_day','calendar_remove','absence_batch','substitution_batch','hours_report','classification_batch','create_class','set_terms','calendar_range'}
 READ_ACTIONS = {'year_preview','next_year_preview','historical_results','report_preview','hours_report'}
 FROZEN_ACTIONS = {'conduct_grade','calendar_day','calendar_remove','absence_batch','substitution_batch'}
-YEAR_DATA = ('school','students','groups','subjects','teachers','rooms','requirements','schedule','schedule_history','lessons','grades','classifications','conduct','calendar_days','enrollments','assessments','materials','substitutions','absences','documents','requests','terms','availability','locks','promotion_decisions','appointments','import_jobs','curriculum')
-RESET = ('lessons','grades','classifications','conduct','calendar_days','enrollments','assessments','materials','substitutions','absences','documents','requests','terms','availability','locks','promotion_decisions','schedule','schedule_history','appointments','import_jobs','curriculum')
+YEAR_DATA = ('school','students','groups','subjects','teachers','rooms','requirements','schedule','schedule_history','lessons','grades','grade_columns','school_tasks','learning_progress','classifications','conduct','calendar_days','enrollments','assessments','materials','substitutions','absences','documents','requests','terms','availability','locks','promotion_decisions','appointments','import_jobs','curriculum')
+RESET = ('lessons','grades','grade_columns','school_tasks','learning_progress','classifications','conduct','calendar_days','enrollments','assessments','materials','substitutions','absences','documents','requests','terms','availability','locks','promotion_decisions','schedule','schedule_history','appointments','import_jobs','curriculum')
 
 def year_bounds(s):
     start=int(s['school']['year'].split('/')[0]);return f'{start}-09-01',f'{start+1}-08-31'
