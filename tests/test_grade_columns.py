@@ -51,3 +51,12 @@ class GradeColumns(unittest.TestCase):
         command(s,u,'favorite_class',dict(pair=pair));command(s,u,'preferences',dict(theme='dark'))
         self.assertEqual(s['preferences'][u['id']]['favorite_classes'],[pair])
         command(s,u,'favorite_class',dict(pair=pair));self.assertEqual(s['preferences'][u['id']]['favorite_classes'],[])
+
+    def test_calendar_workload_is_bounded_and_authorized(self):
+        from server import today,DomainError
+        s=upgrade(seed());u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'])
+        args=dict(group_id=q['group_id'],subject_id=q['subject_id'],start=today())
+        rows=command(s,u,'assessment_calendar',args)
+        self.assertEqual(len(rows),42)
+        self.assertTrue(all('overlaps' not in row for row in rows))
+        with self.assertRaises(DomainError):command(s,next(x for x in s['users'] if x['id']=='student'),'assessment_calendar',args)

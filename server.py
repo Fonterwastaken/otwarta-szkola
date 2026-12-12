@@ -146,7 +146,7 @@ class Store(Storage):
             if not u:raise SessionExpired('Sesja wygasła')
             return s,u
     def change(self,user_id,action,data,tenant='demo',request_id=None,session_proof=None):
-        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_alternatives','organization_report','schedule_diagnostics','previous_attendance') or action in READ_ACTIONS
+        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_calendar','assessment_alternatives','organization_report','schedule_diagnostics','previous_attendance') or action in READ_ACTIONS
         with (self.lock if not readonly and not self.pg else nullcontext()),self.connect() as c:
             if not self.pg:self.sql(c,'BEGIN' if readonly else 'BEGIN IMMEDIATE')
             elif readonly:self.sql(c,'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
@@ -308,6 +308,12 @@ def command(s,u,a,d,*,grade_column=None):
         exclude=d.get('id')
         if exclude:require(find(s['assessments'],exclude)['teacher_id']==own)
         return alternatives(s,d['group_id'],valid_date(d.get('date')),exclude)
+    elif a=='assessment_calendar':
+        from workload import calendar_workload
+        require(can_teach(s,u,d.get('group_id'),d.get('subject_id')))
+        exclude=d.get('id')
+        if exclude:require(find(s['assessments'],exclude)['teacher_id']==own)
+        return calendar_workload(s,d['group_id'],valid_date(d.get('start')),exclude)
     elif a=='assessment_workload':
         from workload import assessment_workload
         require(can_teach(s,u,d.get('group_id'),d.get('subject_id')))
