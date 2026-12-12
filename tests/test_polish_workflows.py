@@ -65,6 +65,9 @@ class PolishWorkflows(unittest.TestCase):
             pair=q['group_id']+'|'+q['subject_id']
             args=dict(pair=pair,view='grades',sort='name',term='all')
             store.change('teacher','class_context',args)
+            updated=store.get()
+            self.assertEqual(updated['revision'],s['revision'])
+            self.assertEqual(updated['audit'],s['audit'])
             store.change('teacher','preferences',dict(theme='dark'))
             fresh=Store(path).get()
             self.assertEqual(projection(fresh,u)['preferences']['last_class'],pair)
