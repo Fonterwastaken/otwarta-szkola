@@ -98,6 +98,25 @@ def projection(s,u):
     v['me']={k:x for k,x in v['me'].items() if k not in ('password_hash','password_salt','oidc_issuer','oidc_sub')}
     if u['role'] in ('student','parent'):
         v['messages']=[{**m,'to':[u['id']] if m['from']!=u['id'] else m['to'],'read_by':[u['id']] if u['id'] in m['read_by'] else []} for m in v['messages']]
+    if u['role'] in ('teacher','student','parent'):
+        from extensions import plan_for
+        start=date.today()
+        ids=related_students(s,u);remaining=set(ids) if u['role']!='teacher' else {'teacher'}
+        future=[]
+        for offset in range(1,29):
+            dt=start+timedelta(days=offset);day=dt.isoformat()
+            if dt.weekday()>4 or not within_year(s,day) or day_exception(s,day):continue
+            for p in sorted(plan_for(s,monday(day)),key=lambda x:x['slot']):
+                if p['day']!=dt.weekday():continue
+                e=effective(s,p,day)
+                if e['cancelled']:continue
+                visible=remaining.intersection(p['student_ids']) if u['role']!='teacher' else remaining if e['teacher_id']==u.get('teacher_id') else set()
+                if not visible:continue
+                future.append({k:e[k] for k in ('id','date','slot','subject_id','room_id')}|{'student_ids':sorted(visible) if u['role']!='teacher' else []})
+                remaining-=visible
+                if not remaining:break
+            if not remaining:break
+        v['next_school_lessons']=future
     v['teaching_assignments']=[{k:x[k] for k in ('group_id','subject_id','student_ids')} for x in s['requirements'] if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id')]
     from attachments import project_attachments,binary_enabled
     v['attachments']=project_attachments(s,v['messages']);v['binary_attachments']=binary_enabled()
@@ -121,7 +140,7 @@ class Store(Storage):
             if not u:raise SessionExpired('Sesja wygasła')
             return s,u
     def change(self,user_id,action,data,tenant='demo',request_id=None,session_proof=None):
-        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_alternatives','organization_report','schedule_diagnostics') or action in READ_ACTIONS
+        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_alternatives','organization_report','schedule_diagnostics','previous_attendance') or action in READ_ACTIONS
         with (self.lock if not readonly and not self.pg else nullcontext()),self.connect() as c:
             if not self.pg:self.sql(c,'BEGIN' if readonly else 'BEGIN IMMEDIATE')
             elif readonly:self.sql(c,'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
@@ -163,12 +182,35 @@ def candidates(s,p,d):
     unavailable|={x[0] for x in s['availability'] if x[1]==day and x[2]==p['slot']}
     return [t for t in s['teachers'] if t['id']!=p['teacher_id'] and t['id'] not in unavailable|busy and p['subject_id'] in t['subjects']]
 
-def command(s,u,a,d):
+def command(s,u,a,d,*,grade_column=None):
     r=u['role']; ids=related_students(s,u); own=u.get('teacher_id')
-    if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch'}:
+    if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch','set_lesson_minutes'}:
         require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
     from school_workflows import ACTIONS, execute as workflow_execute
     if a in ACTIONS:return workflow_execute(s,u,a,d)
+    if a=='set_lesson_minutes':
+        require(r=='director' and d.get('revision')==s['revision'],'Brak uprawnień lub zmiana danych')
+        s['school']['lesson_minutes']=integer(d.get('minutes'),5,55)
+        return {'ok':True}
+    if a=='previous_attendance':
+        # Only the effective teacher of this lesson may see a minimal attendance suggestion.
+        require(r=='teacher')
+        from extensions import plan_for
+        day=valid_date(d.get('date'));p=plan_record(s,d.get('plan_id'))
+        plan=pattern_rows(plan_for(s,monday(day)),week_pattern(s['school']['year'],monday(day)))
+        require(within_year(s,day) and day<=today() and date.fromisoformat(day).weekday()==p['day'] and any(x['id']==p['id'] for x in plan),'Nieprawidłowa lekcja')
+        target=effective(s,p,day)
+        require(target['teacher_id']==own and not target['cancelled'])
+        roster=set(p['student_ids'])
+        if any(x['plan_id']==p['id'] and x['date']==day for x in s['lessons']):return {'source':None,'attendance':{}}
+        earlier_periods=[x for x in plan if x['day']==p['day'] and x['slot']<p['slot'] and x['group_id']==p['group_id'] and roster.intersection(x['student_ids']) and not effective(s,x,day)['cancelled']]
+        if not earlier_periods:return {'source':None,'attendance':{}}
+        prev=max(earlier_periods,key=lambda x:x['slot'])
+        record=next((x for x in s['lessons'] if x['plan_id']==prev['id'] and x['date']==day),None)
+        if not record:return {'source':None,'attendance':{}}
+        # Late, excused and exempt are lesson-specific, never inferred.
+        att={k:v for k,v in record['attendance'].items() if k in roster and v in ('present','absent')}
+        return {'source':{'date':day,'slot':prev['slot'],'subject_id':prev['subject_id']},'attendance':att}
     if a=='save_lesson':
         require(r=='teacher');p=plan_record(s,d.get('plan_id'));day=valid_date(d.get('date'));from extensions import plan_for
         require(within_year(s,day),'Data poza rokiem szkolnym');require(date.fromisoformat(day).weekday()==p['day'] and any(x['id']==p['id'] for x in plan_for(s,monday(day))),'Data poza wersją planu');e=effective(s,p,day);require(e['teacher_id']==own and not e['cancelled'] and not any(x['teacher_id']==own and x['date']==day for x in s['absences']));require(day<=today(),'Nie można potwierdzać przyszłych lekcji');require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
@@ -189,6 +231,10 @@ def command(s,u,a,d):
         value,detail=grade_value(d); old=next((g for g in s['grades'] if g['id']==d.get('id')),None)
         require(not d.get('id') or old is not None,'Nie znaleziono oceny');require(not old or old['teacher_id']==own and old['student_id']==st['id'] and old['subject_id']==sub and old.get('group_id',group)==group and old['version']==d.get('version'),'Konflikt wersji lub brak uprawnień')
         row={'id':old['id'] if old else uid(),'student_id':st['id'],'subject_id':sub,'group_id':group,'teacher_id':own,'value':value,**detail,'weight':integer(d.get('weight'),1,10),'title':txt(d.get('title'),120),'comment':str(d.get('comment',''))[:1000],'date':old['date'] if old else today(),'published':bool(d.get('published')),'version':old['version']+1 if old else 1}
+        if old and old.get('column_id'):
+            row['column_id']=old['column_id'];row['column_title']=old.get('column_title',old['title']);row['column_weight']=old.get('column_weight',old['weight'])
+        elif grade_column:
+            row['column_id']=grade_column;row['column_title']=row['title'];row['column_weight']=row['weight']
         from grading import enrich
         enrich(s,d,row,old)
         if old: s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(old),'at':datetime.now(timezone.utc).isoformat()});s['grades'].remove(old)
@@ -197,8 +243,13 @@ def command(s,u,a,d):
         from grading import set_policy
         return set_policy(s,u,d)
     elif a=='bulk_grades':
-        require(r=='teacher');rows=d.get('rows');require(isinstance(rows,list) and 1<=len(rows)<=100,'Nieprawidłowa lista');require(len({x.get('student_id') for x in rows})==len(rows),'Powtórzony uczeń')
-        for row in rows: command(s,u,'save_grade',{**d,**row,'id':None})
+        require(r=='teacher');rows=d.get('rows');require(isinstance(rows,list) and 1<=len(rows)<=100 and all(isinstance(x,dict) for x in rows),'Nieprawidłowa lista');require(len({x.get('student_id') for x in rows})==len(rows),'Powtórzony uczeń')
+        column=uid()
+        for row in rows:
+            require(isinstance(row,dict),'Nieprawidłowy wynik')
+            fields={k:v for k,v in row.items() if k in ('student_id','value','kind','maximum','symbol','description','comment')}
+            command(s,u,'save_grade',{**d,**fields,'id':None,'retake_of':None},grade_column=column)
+        return {'column_id':column,'count':len(rows)}
     elif a=='publish_grades':
         require(r=='teacher');group=d.get('group_id');sub=d.get('subject_id');require(can_teach(s,u,group,sub));
         for g in s['grades']:

@@ -14,7 +14,7 @@ class Browser(unittest.TestCase):
             try:
                 with sync_playwright() as pw:
                     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or (None if os.environ.get('CI') else shutil.which('chromium')),args=['--no-sandbox']);page=browser.new_page(viewport={'width':1440,'height':1000});errors=[];page.on('pageerror',lambda e: errors.append(str(e)));
-                    page.goto(f'http://127.0.0.1:{server.server_port}/');page.locator('[data-action=login][data-id=teacher]').click();page.locator('h1').wait_for();page.locator('.sidebar [data-id=grades]').click();page.locator('[data-action=add-grade]').first.click();page.locator('[name=title]').fill('Test przeglądarkowy');page.locator('[name=value]').fill('6');page.locator('#modal-form button[type=submit]').click();page.locator('dialog').wait_for(state='hidden');page.locator('#role').select_option('student');expect(page.locator('h1')).to_contain_text('Cześć,');page.locator('.sidebar [data-id=results]').click();page.locator('[data-action=subject][data-id=math]').click();self.assertIn('Test przeglądarkowy',page.locator('dialog').inner_text());page.locator('dialog [data-action=close]').first.click()
+                    page.goto(f'http://127.0.0.1:{server.server_port}/');page.locator('[data-action=login][data-id=teacher]').click();page.locator('h1').wait_for();page.locator('.sidebar [data-id=grades]').click();page.locator('[data-action=add-grade]').first.click();page.locator('[name=title]').fill('Test przeglądarkowy');page.locator('[name=value]').fill('6');page.locator('#modal-form button[type=submit]').click();page.locator('dialog').wait_for(state='hidden');page.locator('#role').select_option('student');expect(page.locator('h1')).to_contain_text('Cześć,');page.locator('.sidebar [data-id=results]').click();page.locator('[data-action=result-tab][data-id=attendance]').click();expect(page.get_by_role('heading',name='Frekwencja ogółem')).to_be_visible();page.locator('[data-action=result-tab][data-id=grades]').click();page.locator('[data-action=subject][data-id=math]').click();self.assertIn('Test przeglądarkowy',page.locator('dialog').inner_text());page.locator('dialog [data-action=close]').first.click()
                     for role in ['parent','director','secretary','admin','teacher2']:
                         page.locator('#role').select_option(role);page.locator(f'#role option[value="{role}"][selected]').wait_for(state='attached');expect(page.locator('#role')).to_have_value(role)
                         for i in range(page.locator('.sidebar .nav button').count()):
@@ -87,6 +87,31 @@ class Browser(unittest.TestCase):
                     p.locator('#modal-form button[type=submit]').click()
                     expect(p.locator('dialog')).to_be_hidden()
                     print('Effortless grade: 4 actions, automated seconds:',round(time.monotonic()-start,2),flush=True)
+                    p.locator('.sidebar-search').click()
+                    expect(p.locator('dialog #search')).to_be_focused()
+                    p.locator('dialog #search').fill('ocny')
+                    expect(p.locator('.palette-result').filter(has_text='Oceny').first).to_be_visible()
+                    p.mouse.click(10,10)
+                    expect(p.locator('dialog')).to_be_hidden()
+                    p.locator('main [data-action=bulk]').click()
+                    p.locator('[name=title]').fill('Seria testowa')
+                    cells=p.locator('.bulk-cell');self.assertGreaterEqual(cells.count(),2)
+                    cells.nth(0).fill('5')
+                    cells.nth(0).press('Enter')
+                    expect(cells.nth(1)).to_be_focused()
+                    cells.nth(1).fill('4')
+                    p.locator('#modal-form button[type=submit]').click()
+                    expect(p.locator('dialog')).to_be_hidden()
+                    expect(p.locator('.grade-matrix th').filter(has_text='Seria testowa')).to_be_visible()
+                    p.locator('main [data-action=bulk]').click()
+                    p.set_viewport_size({'width':390,'height':844})
+                    p.locator('#bulk-mode').click()
+                    expect(p.locator('.bulk-sequence')).to_be_visible()
+                    p.locator('[data-bulk-value="6"]').click()
+                    expect(p.locator('#bulk-position')).to_contain_text('2 z')
+                    p.keyboard.press('Escape')
+                    expect(p.locator('dialog')).to_be_hidden()
+                    p.set_viewport_size({'width':1440,'height':1000})
                     p.locator('.sidebar [data-id=journal]').click()
                     editable=p.locator('main [data-action=lesson-detail][data-editable=true]')
                     if not editable.count():
