@@ -203,9 +203,9 @@ def command(s,u,a,d,*,grade_column=None):
         require(target['teacher_id']==own and not target['cancelled'])
         roster=set(p['student_ids'])
         if any(x['plan_id']==p['id'] and x['date']==day for x in s['lessons']):return {'source':None,'attendance':{}}
-        candidates=[x for x in plan if x['day']==p['day'] and x['slot']<p['slot'] and x['group_id']==p['group_id'] and roster.intersection(x['student_ids']) and not effective(s,x,day)['cancelled']]
-        if not candidates:return {'source':None,'attendance':{}}
-        prev=max(candidates,key=lambda x:x['slot'])
+        earlier_periods=[x for x in plan if x['day']==p['day'] and x['slot']<p['slot'] and x['group_id']==p['group_id'] and roster.intersection(x['student_ids']) and not effective(s,x,day)['cancelled']]
+        if not earlier_periods:return {'source':None,'attendance':{}}
+        prev=max(earlier_periods,key=lambda x:x['slot'])
         record=next((x for x in s['lessons'] if x['plan_id']==prev['id'] and x['date']==day),None)
         if not record:return {'source':None,'attendance':{}}
         # Late, excused and exempt are lesson-specific, never inferred.
