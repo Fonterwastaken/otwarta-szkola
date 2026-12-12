@@ -117,6 +117,11 @@ def projection(s,u):
                 if not remaining:break
             if not remaining:break
         v['next_school_lessons']=future
+    task_ids=related_students(s,u)
+    v['school_tasks']=[x for x in s.get('school_tasks',[]) if (u['role']=='teacher' and x['teacher_id']==u.get('teacher_id') and can_teach(s,u,x['group_id'],x['subject_id'])) or u['role']=='director' or (u['role'] in ('student','parent') and not x.get('cancelled') and task_ids.intersection(x['student_ids']))]
+    if u['role'] in ('student','parent'):
+        v['school_tasks']=[{**x,'student_ids':[sid for sid in x['student_ids'] if sid in task_ids]} for x in v['school_tasks']]
+    v['learning_progress']=[x for x in s.get('learning_progress',[]) if u['role']=='student' and x['student_id']==u.get('student_id')]
     v['grade_columns']=[x for x in s.get('grade_columns',[]) if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id') and can_teach(s,u,x['group_id'],x['subject_id'])]
     v['teaching_assignments']=[{k:x[k] for k in ('group_id','subject_id','student_ids')} for x in s['requirements'] if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id')]
     from attachments import project_attachments,binary_enabled
@@ -185,7 +190,7 @@ def candidates(s,p,d):
 
 def command(s,u,a,d,*,grade_column=None):
     r=u['role']; ids=related_students(s,u); own=u.get('teacher_id')
-    if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch','set_lesson_minutes','create_grade_column','column_results','publish_grade_column'}:
+    if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch','set_lesson_minutes','create_grade_column','column_results','publish_grade_column','school_task_save','school_task_cancel','learning_progress'}:
         require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
     from school_workflows import ACTIONS, execute as workflow_execute
     if a in ACTIONS:return workflow_execute(s,u,a,d)
@@ -423,6 +428,34 @@ def command(s,u,a,d,*,grade_column=None):
         require(not validate_schedule(s['schedule'],{t['id']:t for t in s['teachers']},{v['id']:v for v in s['rooms']}),'Przekroczona pojemność sal')
     elif a=='document':
         require(r=='secretary');st=find(s['students'],d.get('student_id'));kind=txt(d.get('type'),100);s['documents'].append({'id':uid(),'student_id':st['id'],'type':kind,'date':today(),'body':f"DEMONSTRACJA – DOKUMENT NIEOFICJALNY\n{kind}\nUczeń: {st['name']}\nOddział: {st['class_id']}\n{s['school']['name']}",'status':'Szkic','version':1,'created_by':u['id']})
+    elif a in ('school_task_save','school_task_cancel'):
+        require(r=='teacher')
+        old=next((x for x in s.get('school_tasks',[]) if x['id']==d.get('id')),None)
+        require(not d.get('id') or old is not None,'Nie znaleziono zadania')
+        if old:require(old['teacher_id']==own and can_teach(s,u,old['group_id'],old['subject_id']) and old['version']==d.get('version') and not old.get('cancelled'),'Konflikt wersji lub brak uprawnień')
+        if a=='school_task_cancel':
+            require(old is not None);old['cancelled']=True;old['version']+=1
+        else:
+            group=d.get('group_id');sub=d.get('subject_id')
+            require(can_teach(s,u,group,sub) and (not old or (group,sub)==(old['group_id'],old['subject_id'])))
+            dt=valid_date(d.get('date'));require(within_year(s,dt) and dt>=today(),'Termin musi przypadać w aktualnym roku szkolnym')
+            roster=next(x['student_ids'] for x in s['requirements'] if x['teacher_id']==own and x['group_id']==group and x['subject_id']==sub)
+            row={'id':old['id'] if old else uid(),'teacher_id':own,'group_id':group,'subject_id':sub,'student_ids':list(roster),'title':txt(d.get('title'),120),'description':txt(d.get('description'),2000),'date':dt,'cancelled':False,'version':old['version']+1 if old else 1}
+            if old:s['school_tasks'].remove(old)
+            s.setdefault('school_tasks',[]).append(row)
+            return {'id':row['id']}
+    elif a=='learning_progress':
+        require(r=='student');sid=u['student_id'];kind=d.get('kind');target=d.get('target_id');done=d.get('done');require(type(done) is bool)
+        if kind=='task':
+            row=find(s.get('school_tasks',[]),target);require(sid in row['student_ids'] and not row.get('cancelled'))
+        elif kind=='assessment':
+            row=find(s['assessments'],target);require(sid in find(s['groups'],row['group_id'])['student_ids'])
+        elif kind=='lesson':
+            row=find(s['lessons'],target);require(row['attendance'].get(sid) in ('absent','excused'))
+        else:require(False,'Nieznany typ')
+        rows=s.setdefault('learning_progress',[]);old=next((x for x in rows if x['student_id']==sid and x['kind']==kind and x['target_id']==target),None)
+        if old:old['done']=done
+        else:rows.append({'id':uid(),'student_id':sid,'kind':kind,'target_id':target,'done':done})
     elif a=='task':
         require(r=='student');s['personal_tasks'].append({'id':uid(),'owner':u['id'],'title':txt(d.get('title')),'date':valid_date(d.get('date')),'done':False})
     elif a=='toggle_task':
