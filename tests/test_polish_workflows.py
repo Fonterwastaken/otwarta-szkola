@@ -36,3 +36,40 @@ class PolishWorkflows(unittest.TestCase):
             command(s,u,'add_student',dict(name='Test Nowy',group_id=gid))
         self.assertEqual(s,before)
 
+    def test_move_preview_read_only_and_validates_actual_plan(self):
+        from server import Store
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            store=Store(str(Path(tmp)/'school.db'));s=store.get()
+            p=s['schedule'][0]
+            args=dict(id=p['id'],day=p['day'],slot=p['slot'],room_id=p['room_id'],revision=s['revision'])
+            res=store.change('director','preview_move_lesson',args)['result']
+            self.assertTrue(res['valid'])
+            self.assertEqual(store.get(),s)
+            other=next(x for x in s['schedule'] if x['id']!=p['id'] and x['teacher_id']==p['teacher_id'])
+            conflict={**args,'day':other['day'],'slot':other['slot'],'room_id':other['room_id']}
+            res=store.change('director','preview_move_lesson',conflict)['result']
+            self.assertFalse(res['valid']);self.assertTrue(res['errors'])
+            with self.assertRaises(DomainError):store.change('director','move_lesson',conflict)
+            with self.assertRaises(DomainError):store.change('teacher','preview_move_lesson',args)
+            self.assertEqual(store.get(),s)
+
+    def test_class_context_is_private_and_persistent(self):
+        from server import Store
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path=str(Path(tmp)/'school.db');store=Store(path);s=store.get()
+            u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'])
+            pair=q['group_id']+'|'+q['subject_id']
+            args=dict(pair=pair,view='grades',sort='name',term='all')
+            store.change('teacher','class_context',args)
+            store.change('teacher','preferences',dict(theme='dark'))
+            fresh=Store(path).get()
+            self.assertEqual(projection(fresh,u)['preferences']['last_class'],pair)
+            self.assertEqual(projection(fresh,u)['preferences']['class_contexts'][pair]['view'],'grades')
+            student=next(x for x in fresh['users'] if x['id']=='student')
+            self.assertNotIn('class_contexts',projection(fresh,student)['preferences'])
+            for actor,data in [('student',args),('teacher',{**args,'pair':'bad|bad'}),('teacher',{**args,'view':'bad'})]:
+                with self.assertRaises(DomainError):store.change(actor,'class_context',data)
