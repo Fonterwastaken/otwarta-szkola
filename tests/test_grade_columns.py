@@ -60,3 +60,30 @@ class GradeColumns(unittest.TestCase):
         self.assertEqual(len(rows),42)
         self.assertTrue(all('overlaps' not in row for row in rows))
         with self.assertRaises(DomainError):command(s,next(x for x in s['users'] if x['id']=='student'),'assessment_calendar',args)
+
+    def test_published_column_correction_preserves_metadata_and_history(self):
+        from server import DomainError
+        from copy import deepcopy
+        s=upgrade(seed());u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'])
+        col_id=command(s,u,'create_grade_column',dict(group_id=q['group_id'],subject_id=q['subject_id'],title='Punkty',weight=2,kind='points',maximum=20))['column_id']
+        command(s,u,'column_results',dict(column_id=col_id,version=1,rows=[dict(student_id=q['student_ids'][0],value=15)]))
+        command(s,u,'publish_grade_column',dict(column_id=col_id,version=2))
+        g=next(x for x in s['grades'] if x.get('column_id')==col_id);col=next(x for x in s['grade_columns'] if x['id']==col_id)
+        payload={**g,'value':16}
+        for change in ({'maximum':25},{'weight':3},{'title':'Inna nazwa'},{'published':False},{'kind':'numeric','value':5}):
+            before=deepcopy(s)
+            with self.assertRaises(DomainError):command(s,u,'save_grade',{**payload,**change})
+            self.assertEqual(s,before)
+        command(s,u,'save_grade',payload)
+        updated=next(x for x in s['grades'] if x['id']==g['id'])
+        self.assertEqual(updated['points'],16);self.assertEqual(updated['version'],g['version']+1);self.assertTrue(updated['published'])
+        self.assertEqual(col['version'],4)
+        self.assertTrue(any(x.get('record',{}).get('id')==g['id'] and x['record'].get('points')==15 for x in s['audit']))
+        with self.assertRaises(DomainError):command(s,u,'save_grade',payload)
+
+    def test_bulk_publish_invalidates_column_version(self):
+        s=upgrade(seed());u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'])
+        result=command(s,u,'bulk_grades',dict(group_id=q['group_id'],subject_id=q['subject_id'],title='Draft',weight=1,published=False,rows=[dict(student_id=q['student_ids'][0],value=5)]))
+        col=next(x for x in s['grade_columns'] if x['id']==result['column_id'])
+        command(s,u,'publish_grades',dict(group_id=q['group_id'],subject_id=q['subject_id']))
+        self.assertEqual(col['version'],2)
