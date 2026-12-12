@@ -1,2 +1,3 @@
 # The free synthetic demo uses the independent MILP scheduler.
 scipy>=1.13,<2
+tzdata>=2025.2
