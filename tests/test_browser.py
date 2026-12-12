@@ -39,7 +39,8 @@ class Browser(unittest.TestCase):
                     p.locator('[data-action=login][data-id=teacher]').click();p.locator('.dashboard').wait_for()
                     for role in ('teacher','student','parent','director','secretary','admin'):
                         p.set_viewport_size({'width':1440,'height':1000})
-                        p.locator('#role').select_option(role)
+                        if p.locator('#role').input_value()!=role:
+                            p.locator('#role').select_option(role)
                         p.locator(f'#role option[value="{role}"][selected]').wait_for(state='attached')
                         expect(p.locator('.layout')).to_have_attribute('data-role',role)
                         expect(p.locator('.dashboard')).to_be_visible()
