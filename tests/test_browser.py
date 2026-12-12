@@ -104,6 +104,8 @@ class Browser(unittest.TestCase):
                     expect(p.locator('.grade-matrix th').filter(has_text='Kolumna trwała')).to_be_visible()
                     p.locator('.column-entry').first.fill('15')
                     p.locator('[data-action=save-column]').click()
+                    expect(p.locator('#toast')).to_contain_text('Zapisano szkice')
+                    expect(p.locator('[data-action=publish-column]')).to_be_enabled()
                     expect(p.locator('.column-entry').first).to_have_value('15')
                     p.locator('[data-action=publish-column]').click()
                     p.locator('#modal-form button[type=submit]').click()
