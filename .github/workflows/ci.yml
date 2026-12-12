@@ -83,7 +83,7 @@ jobs:
         run: docker compose -f compose.preview.tls.yaml down -v
   free-host:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Build free preview image
@@ -96,6 +96,20 @@ jobs:
             sleep 2
           done
           python3 deploy/free_smoke.py http://127.0.0.1:10000 --origin https://skedio-test.onrender.com --expected-sha "$GITHUB_SHA"
+      - name: Synthetic rollback rehearsal to last verified V2 candidate
+        run: |
+          set -euo pipefail
+          rollback=e27bacefee47838ad9826713367ca11f64bcd3ee
+          docker rm -f skedio-free-ci
+          git fetch --depth=1 origin "$rollback"
+          git worktree add --detach "$RUNNER_TEMP/skedio-rollback" "$rollback"
+          docker build -f "$RUNNER_TEMP/skedio-rollback/Dockerfile.free" -t skedio-rollback-ci "$RUNNER_TEMP/skedio-rollback"
+          docker run -d --name skedio-free-ci --memory=512m --cpus=1 --pids-limit=64 -e RENDER_EXTERNAL_HOSTNAME=skedio-test.onrender.com -p 127.0.0.1:10000:10000 skedio-rollback-ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:10000/api/ready; then break; fi
+            sleep 2
+          done
+          python3 "$RUNNER_TEMP/skedio-rollback/deploy/free_smoke.py" http://127.0.0.1:10000 --origin https://skedio-test.onrender.com
       - name: Cleanup
         if: always()
         run: docker rm -f skedio-free-ci || true
