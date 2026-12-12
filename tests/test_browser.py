@@ -138,6 +138,7 @@ class Browser(unittest.TestCase):
                         p.locator('.schedule-desktop [data-action=lesson-detail]').first.click()
                     else:editable.first.click()
                     expect(p.locator('#att-progress')).to_be_visible()
+                    expect(p.locator('#lesson-host dialog.inline-workspace')).to_be_visible()
                     initial=p.locator('#att-list [aria-pressed=true]').evaluate_all('(xs)=>xs.map(x=>x.dataset.att+":"+x.dataset.value)')
                     p.locator('[data-action=all-present]').click()
                     expect(p.locator('[data-action=undo-present]')).to_be_visible()
