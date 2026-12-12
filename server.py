@@ -153,7 +153,7 @@ class Store(Storage):
             if not u:raise SessionExpired('Sesja wygasła')
             return s,u
     def change(self,user_id,action,data,tenant='demo',request_id=None,session_proof=None):
-        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_calendar','assessment_alternatives','organization_report','schedule_diagnostics','previous_attendance') or action in READ_ACTIONS
+        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_calendar','assessment_alternatives','organization_report','schedule_diagnostics','previous_attendance','substitution_candidates') or action in READ_ACTIONS
         with (self.lock if not readonly and not self.pg else nullcontext()),self.connect() as c:
             if not self.pg:self.sql(c,'BEGIN' if readonly else 'BEGIN IMMEDIATE')
             elif readonly:self.sql(c,'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
@@ -205,6 +205,9 @@ def command(s,u,a,d,*,grade_column=None):
         require(r=='director' and d.get('revision')==s['revision'],'Brak uprawnień lub zmiana danych')
         s['school']['lesson_minutes']=integer(d.get('minutes'),5,55)
         return {'ok':True}
+    if a=='substitution_candidates':
+        require(r=='director');q=find(s['substitutions'],d.get('id'));p=plan_record(s,q['plan_id'])
+        return {'group_id':p['group_id'],'subject_id':p['subject_id'],'slot':p['slot'],'original_teacher':p['teacher_id'],'candidates':[{'id':x['id'],'name':x['name']} for x in candidates(s,p,q['date'])]}
     if a=='previous_attendance':
         # Only the effective teacher of this lesson may see a minimal attendance suggestion.
         require(r=='teacher')
@@ -454,6 +457,7 @@ def command(s,u,a,d,*,grade_column=None):
         for x in s['requirements']+s['schedule']:
             if x['group_id']==group['id']:x['student_ids'].append(st['id'])
         require(not validate_schedule(s['schedule'],{t['id']:t for t in s['teachers']},{v['id']:v for v in s['rooms']}),'Przekroczona pojemność sal')
+        return {'student_id':st['id']}
     elif a=='document':
         require(r=='secretary');st=find(s['students'],d.get('student_id'));kind=txt(d.get('type'),100);s['documents'].append({'id':uid(),'student_id':st['id'],'type':kind,'date':today(),'body':f"DEMONSTRACJA – DOKUMENT NIEOFICJALNY\n{kind}\nUczeń: {st['name']}\nOddział: {st['class_id']}\n{s['school']['name']}",'status':'Szkic','version':1,'created_by':u['id']})
     elif a in ('school_task_save','school_task_cancel'):
