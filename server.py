@@ -163,7 +163,7 @@ def candidates(s,p,d):
     unavailable|={x[0] for x in s['availability'] if x[1]==day and x[2]==p['slot']}
     return [t for t in s['teachers'] if t['id']!=p['teacher_id'] and t['id'] not in unavailable|busy and p['subject_id'] in t['subjects']]
 
-def command(s,u,a,d):
+def command(s,u,a,d,*,grade_column=None):
     r=u['role']; ids=related_students(s,u); own=u.get('teacher_id')
     if a in {'save_lesson','save_grade','bulk_grades','publish_grades','classification','decide_request','transfer_student','activate_transfer','add_student','import_students','commit_import','move_lesson','publish_schedule','substitute','absence','assessment','material','set_policy','availability','lock_lesson','requirement_hours','assessment_edit','assessment_cancel','document','request','appointment','book_appointment','grading_policy','request_batch','leave_school','create_assignment','requirement_pattern','save_lessons_batch'}:
         require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
@@ -208,6 +208,8 @@ def command(s,u,a,d):
         value,detail=grade_value(d); old=next((g for g in s['grades'] if g['id']==d.get('id')),None)
         require(not d.get('id') or old is not None,'Nie znaleziono oceny');require(not old or old['teacher_id']==own and old['student_id']==st['id'] and old['subject_id']==sub and old.get('group_id',group)==group and old['version']==d.get('version'),'Konflikt wersji lub brak uprawnień')
         row={'id':old['id'] if old else uid(),'student_id':st['id'],'subject_id':sub,'group_id':group,'teacher_id':own,'value':value,**detail,'weight':integer(d.get('weight'),1,10),'title':txt(d.get('title'),120),'comment':str(d.get('comment',''))[:1000],'date':old['date'] if old else today(),'published':bool(d.get('published')),'version':old['version']+1 if old else 1}
+        if old and old.get('column_id'):row['column_id']=old['column_id']
+        elif grade_column:row['column_id']=grade_column
         from grading import enrich
         enrich(s,d,row,old)
         if old: s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(old),'at':datetime.now(timezone.utc).isoformat()});s['grades'].remove(old)
@@ -217,7 +219,9 @@ def command(s,u,a,d):
         return set_policy(s,u,d)
     elif a=='bulk_grades':
         require(r=='teacher');rows=d.get('rows');require(isinstance(rows,list) and 1<=len(rows)<=100,'Nieprawidłowa lista');require(len({x.get('student_id') for x in rows})==len(rows),'Powtórzony uczeń')
-        for row in rows: command(s,u,'save_grade',{**d,**row,'id':None})
+        column=uid()
+        for row in rows: command(s,u,'save_grade',{**d,**row,'id':None},grade_column=column)
+        return {'column_id':column,'count':len(rows)}
     elif a=='publish_grades':
         require(r=='teacher');group=d.get('group_id');sub=d.get('subject_id');require(can_teach(s,u,group,sub));
         for g in s['grades']:
