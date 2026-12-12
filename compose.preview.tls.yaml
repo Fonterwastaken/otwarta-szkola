@@ -4,7 +4,10 @@ services:
     build: .
     command: [python, server.py, --public-demo, --secure-cookie, --trusted-proxy, 172.30.251.2, --host, 0.0.0.0, --db, /data/preview.sqlite3]
     volumes: [preview-data:/data]
-    networks: [preview-private]
+    # Reserve the backend address so Docker IPAM cannot assign the trusted proxy IP to it.
+    networks:
+      preview-private:
+        ipv4_address: 172.30.251.3
     read_only: true
     tmpfs: [/tmp]
     security_opt: [no-new-privileges:true]
