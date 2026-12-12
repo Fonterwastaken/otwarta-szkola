@@ -26,7 +26,7 @@ GATE_RULES = {'button-name', 'document-title', 'html-has-lang', 'label',
               'aria-hidden-focus', 'select-name', 'input-button-name'}
 
 def run(engine, output, axe_path=None):
-    report = {'engine': engine, 'synthetic_only': True, 'views': [],
+    report = {'engine': engine, 'synthetic_only': True, 'reflow_note': '320 CSS px is a narrow viewport proxy, not a physical 200% browser zoom or screen reader test', 'views': [],
               'accessibility': [], 'performance': {}, 'errors': []}
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -67,6 +67,7 @@ def run(engine, output, axe_path=None):
                     p.locator('.sidebar [data-action=nav][data-id="'+id+'"]').first.click()
                     expect(p.locator('h1')).to_be_visible()
                 def reflow(label):
+                    report['last_scenario']=label
                     for width in WIDTHS:
                         p.set_viewport_size({'width':width,'height':900})
                         state = p.evaluate("""()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,h1:!!document.querySelector('h1'),nav:[...document.querySelectorAll('.mobile-nav button')].map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,right:r.right,left:r.left}})})""")
@@ -77,6 +78,9 @@ def run(engine, output, axe_path=None):
                 p.locator('[data-action=login][data-id=teacher]').click()
                 expect(p.locator('.dashboard')).to_be_visible()
                 audit('teacher-home')
+                p.locator('.skip').focus()
+                p.keyboard.press('Enter')
+                expect(p.locator('#main')).to_be_focused()
                 p.locator('.sidebar-search').focus()
                 p.keyboard.press('Enter')
                 expect(p.locator('#search')).to_be_focused()
@@ -91,6 +95,16 @@ def run(engine, output, axe_path=None):
                         if id in ('today','people','plan','results','messages'):
                             audit(role+'-'+id)
                         reflow(role+'-'+id)
+                        if id in ('people','results','plan','messages'):
+                            p.set_viewport_size({'width':320,'height':844})
+                            p.evaluate("document.documentElement.dataset.large='true';document.documentElement.dataset.theme='dark'")
+                            assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), (role,id,'320 large dark')
+                            if id=='people':
+                                assert p.locator('.records-table tbody tr:not([hidden])').first.evaluate("e=>{const r=e.getBoundingClientRect();return [...e.children].every(c=>{const b=c.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1})}")
+                            if id=='results':
+                                assert p.locator('.subject-score').evaluate_all("xs=>xs.every(e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).whiteSpace==='nowrap')")
+                            capture(role+'-'+id+'-320-dark-large')
+                            p.evaluate("document.documentElement.dataset.large='false';document.documentElement.dataset.theme='light'")
                     if role=='teacher':
                         route('journal')
                         for tab in ('journal','grades','class-attendance','assessments','class-materials','class-roster'):
@@ -160,6 +174,9 @@ def run(engine, output, axe_path=None):
                 report['accessibility_gate_failures']=failures
                 assert not failures, json.dumps(failures, ensure_ascii=False)
                 browser.close()
+        except Exception as exc:
+            report['failure']=str(exc)
+            raise
         finally:
             app.shutdown();app.server_close();thread.join()
             (output/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
