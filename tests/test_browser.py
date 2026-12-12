@@ -60,6 +60,9 @@ class Browser(unittest.TestCase):
                             p.set_viewport_size({'width':390,'height':844})
                             self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'),role+' '+route+' mobile')
                             capture(role+'-'+route+'-mobile')
+                            for width in (320,360,430,768,1024,1920):
+                                p.set_viewport_size({'width':width,'height':900})
+                                self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'),role+' '+route+' '+str(width))
                         if role=='teacher':
                             p.set_viewport_size({'width':1440,'height':1000})
                             p.locator('.sidebar [data-id=journal]').click()
@@ -71,6 +74,11 @@ class Browser(unittest.TestCase):
                                 p.set_viewport_size({'width':390,'height':844})
                                 self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'),tab+' mobile')
                                 capture(role+'-'+tab+'-mobile')
+                                for width in (320,360,430,768,1024,1920):
+                                    p.set_viewport_size({'width':width,'height':900})
+                                    self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'),tab+' '+str(width))
+                                    if width<=768:
+                                        self.assertTrue(p.locator('.class-tabs button').evaluate_all("(xs)=>xs.every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>=44})"))
                         p.set_viewport_size({'width':1440,'height':1000})
                         p.locator('.sidebar [data-id=today]').click()
                         for width in (320,360,430,768,1024,1920):
@@ -231,6 +239,12 @@ class Browser(unittest.TestCase):
                     p.locator('dialog [data-action=lesson-detail]').click()
                     expect(p.locator('[name=topic]')).to_have_value('Szkic tematu lekcji')
                     p.set_viewport_size({'width':1440,'height':1000})
+                    lesson_url=p.url
+                    self.assertIn('#lesson/',lesson_url)
+                    p.locator('dialog .modalfoot [data-action=close]').click()
+                    p.goto(lesson_url)
+                    expect(p.locator('#lesson-host dialog.inline-workspace')).to_be_visible()
+                    expect(p.locator('[name=topic]')).to_have_value('Szkic tematu lekcji')
                     p.locator('dialog .modalfoot [data-action=close]').click()
                     p.locator('#role').select_option('secretary')
                     p.locator('#role option[value="secretary"][selected]').wait_for(state='attached')
