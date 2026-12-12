@@ -53,6 +53,15 @@ class DOMBrowser(unittest.TestCase):
                             p.locator('.sidebar .nav button').nth(i).click();p.wait_for_timeout(30);self.assertTrue(p.locator('h1').is_visible());routes+=1
                         paths=p.locator('.sidebar .nav button').evaluate_all('(bs)=>[...new Set(bs.map(b=>b.dataset.id))]')
                         p.set_viewport_size({'width':390,'height':844});p.wait_for_timeout(80)
+                        p.locator('.mobile-nav [data-id=today]').click()
+                        self.assertEqual(p.locator('.dash-metric').count(),2 if role=='admin' else 4)
+                        self.assertTrue(p.locator('.dash-metric').first.is_visible())
+                        for tile in p.locator('.dash-metric').all():
+                            self.assertTrue(tile.evaluate('(e)=>{const r=e.getBoundingClientRect();return r.width>=44 && r.height>=44 && r.left>=0 && r.right<=innerWidth}'),role+' metric clipped')
+                        p.locator('.dash-metric').first.click()
+                        self.assertTrue(p.locator('h1').is_visible())
+                        p.locator('.mobile-nav [data-id=settings]').click()
+                        self.assertTrue(p.locator('.quick-tile').first.is_visible())
                         for target in paths:
                             direct=p.locator(f'.mobile-nav [data-id="{target}"]')
                             if direct.count():direct.click()

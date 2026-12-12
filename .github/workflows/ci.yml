@@ -40,9 +40,12 @@ jobs:
           GRANT CONNECT ON DATABASE skedio_ci TO skedio;
           GRANT USAGE, CREATE ON SCHEMA public TO skedio;
           SQL
+      - name: JavaScript syntax gate
+        run: node --check web/app.js && node --check web/features.js && node --check web/sw.js
       - name: Full test suite — no skipped tests
         env:
           SKEDIO_TEST_POSTGRES: postgresql://skedio:ci-app-password@localhost:5432/skedio_ci
+          SKEDIO_SCREENSHOTS: visual-review
         run: |
           set -o pipefail
           python release_check.py --full 2>&1 | tee full-engineering.log
@@ -51,6 +54,12 @@ jobs:
         with:
           name: full-engineering-evidence
           path: full-engineering.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-review
+          path: visual-review/
+          if-no-files-found: warn
   preview-tls:
     runs-on: ubuntu-latest
     timeout-minutes: 10
