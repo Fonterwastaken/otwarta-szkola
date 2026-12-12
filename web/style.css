@@ -125,7 +125,7 @@ html{scrollbar-gutter:stable}
 
 .planner-calendar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.planner-calendar>section{border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}.planner-item.prepared .grow{color:var(--sub)}.planner-item.prepared .grow strong{text-decoration:line-through}@media(max-width:900px){.planner-calendar{grid-template-columns:1fr}}
 
-.column-entry{max-width:100%}.inbox-detail textarea{min-height:110px}.class-workspace .choice-control{flex-shrink:0}.sk-field-control .sk-pop{overscroll-behavior:contain}.pagehead .calendar-nav{flex-shrink:0}@media(max-width:380px){.topbar>.sk-field-control,.topbar>div:has(>.sk-field-control){flex:0 1 98px;max-width:98px}.pagehead .row{min-width:0}.inbox-tabs button{font-size:.77rem;padding:8px 6px}}
+.column-entry{max-width:100%}.inbox-detail textarea{min-height:110px}.class-workspace .choice-control{flex-shrink:0}.sk-pop{overscroll-behavior:contain}.pagehead .calendar-nav{flex-shrink:0}@media(max-width:380px){.topbar>.sk-field-control,.topbar>div:has(>.sk-field-control){flex:0 1 98px;max-width:98px}.pagehead .row{min-width:0}.inbox-tabs button{font-size:.77rem;padding:8px 6px}}
 
 .choice-shell{min-width:0;flex:0 1 270px}.choice-shell .sk-trigger{min-width:180px}.agenda-empty{grid-template-columns:minmax(0,1fr)}.lesson-workspace .modalbody{max-width:980px;width:100%;margin-inline:auto}.lesson-workspace .modalhead,.lesson-workspace .modalfoot{position:sticky;background:var(--surface);z-index:3}.lesson-workspace .modalhead{top:0}.lesson-workspace .modalfoot{bottom:0}.lesson-workspace .attendance-row[hidden]{display:none}
 @media(min-width:901px){dialog.lesson-workspace{width:min(1040px,calc(100vw - 242px));max-width:100%;height:100dvh}.lesson-workspace .modalbody{padding:24px 32px}.lesson-workspace .attendance-row{min-height:54px}.lesson-workspace .attendance-row .status-btn{min-width:46px}}
@@ -135,7 +135,7 @@ html{scrollbar-gutter:stable}
 
 .class-context-pick{display:flex;align-items:end;gap:8px;min-width:0}.class-context-pick>.field{flex:1}.favorite-classes{display:flex;flex-wrap:wrap;gap:5px}.grade-toolbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:12px}.grade-toolbar>.field{flex:1 1 200px;max-width:320px}.grade-matrix tr[hidden],.sequence-hidden{display:none!important}.column-sequence{max-width:480px;margin:16px auto;padding:18px;border:1px solid var(--line);border-radius:10px;display:grid;gap:14px}.column-sequence .column-entry{width:100%;font-size:1.15rem;min-height:48px}.sequence-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.sequence-picks .btn{min-height:48px}.grade-matrix th:first-child,.grade-matrix td:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}@media(max-width:900px){.class-context-pick{width:100%}.grade-toolbar>.field{max-width:none}.grade-matrix td:first-child{position:static}.grade-toolbar{gap:8px}.column-sequence{padding:12px}}
 
-.sk-time{display:flex;align-items:end;gap:8px;padding:8px}.sk-time label{min-width:0;flex:1;display:grid;gap:4px;font-size:.8rem;color:var(--sub)}.sk-time input{width:100%;min-height:44px;text-align:center}.sk-time-error,.calendar-load-key{padding:5px 8px}.sk-cal-grid button.load-busy{box-shadow:inset 0 -3px var(--accent)}.sk-cal-grid button.load-full{background:var(--amberbg);color:var(--amber);box-shadow:inset 0 -3px var(--amber)}.sk-cal-grid button.not-school-day{opacity:.35}.calendar-holiday{font-size:.82rem;padding:8px;color:var(--sub);background:var(--muted);border-radius:6px}.calendar-task{background:var(--accentbg);color:var(--ink)}.schedule .current-slot:after{top:var(--time-offset,0%);z-index:2}.schedule-desktop{max-height:min(74dvh,950px);overflow:auto}.schedule{overflow:visible}.schedule>.day,.schedule>div:first-child{position:sticky;top:0;z-index:4;background:var(--workspace)}.schedule .lesson{min-height:48px}.calendar-surface .calendar-exams{min-height:36px}@media(max-width:900px){.schedule-desktop{max-height:none}.calendar-surface .calendar-holiday{padding:10px}.sk-time{gap:4px}}
+.sk-time{display:flex;align-items:end;gap:8px;padding:8px}.sk-time label{min-width:0;flex:1;display:grid;gap:4px;font-size:.8rem;color:var(--sub)}.sk-time input{width:100%;min-height:44px;text-align:center}.sk-time-error,.calendar-load-key{padding:5px 8px}.sk-cal-grid button.load-busy{box-shadow:inset 0 -3px var(--accent)}.sk-cal-grid button.load-full{background:var(--amberbg);color:var(--amber);box-shadow:inset 0 -3px var(--amber)}.sk-cal-grid button.not-school-day{opacity:.35}.calendar-holiday{font-size:.82rem;padding:8px;color:var(--sub);background:var(--muted);border-radius:6px}.calendar-task{background:var(--accentbg);color:var(--ink)}.schedule-desktop{max-height:min(74dvh,950px);overflow:auto}.schedule{overflow:visible}.schedule>.day,.schedule>div:first-child{position:sticky;top:0;z-index:4;background:var(--workspace)}.schedule .lesson{min-height:48px}.calendar-surface .calendar-exams{min-height:36px}@media(max-width:900px){.schedule-desktop{max-height:none}.calendar-surface .calendar-holiday{padding:10px}.sk-time{gap:4px}}
 
 .sk-multi-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface)}.recipient-groups{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0}.sk-field-control:has(select[multiple]) .sk-trigger>span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.4}.sk-field-control:has(select[multiple]) .sk-trigger{min-height:44px}
 
@@ -149,14 +149,13 @@ html{scrollbar-gutter:stable}
 .calendar-lanes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(88px,1fr);align-items:start;gap:3px;height:100%;padding:0 3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
 .schedule .calendar-lanes .lesson{box-sizing:border-box;height:var(--lesson-height);min-height:0;max-height:100%;width:100%;min-width:0;margin:0;padding:5px 6px;overflow:hidden;text-overflow:ellipsis;line-height:1.2;text-align:left}
 .schedule .calendar-lanes .lesson small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
-.schedule .calendar-slot.current-slot:after{top:var(--time-offset,0%);z-index:3}
+.schedule .current-slot:after{top:var(--time-offset,0%);z-index:3}
 .sequence-progress{width:100%;height:6px;accent-color:var(--accent)}
 .inbox-thread-head h2{min-width:0;overflow-wrap:anywhere}
 .inbox-thread-head h2:focus{outline:none}
 .inbox-message .pre{overflow-wrap:anywhere}
 .inbox-row .message-open{min-width:0;text-align:left}
 .inbox-row .message-copy{min-width:0;overflow-wrap:anywhere}
-.sk-pop{overscroll-behavior:contain}
 .sk-options button>span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:900px){
  .inbox-thread-head{position:sticky;top:60px;background:var(--surface);z-index:2;padding:8px 0;align-items:start}
@@ -164,8 +163,8 @@ html{scrollbar-gutter:stable}
  .inbox-thread-head h2{font-size:1.05rem}
  .inbox-detail #inline-reply .row{flex-wrap:wrap;gap:8px}
  .inbox-detail #inline-reply .row>.btn{min-height:44px}
- .class-tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:3px;scrollbar-width:thin}
- .class-tabs button{flex:none;min-height:44px}
+ .class-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:100%;width:100%;flex:1 1 100%;padding-bottom:3px;overflow:visible}
+ .class-tabs button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;padding:6px 4px;line-height:1.2;font-size:.8rem}
  .sequence-picks{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
