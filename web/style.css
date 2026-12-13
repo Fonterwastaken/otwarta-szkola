@@ -371,3 +371,14 @@ html{scrollbar-gutter:stable}
 .role-panel .role-copy strong{overflow-wrap:normal;word-break:normal}
 .role-panel .role-copy small{line-height:1.35}
 @media(max-width:540px){.role-panel .role-grid{grid-template-columns:minmax(0,1fr)}.role-panel .role-choice{min-height:62px}.role-panel .other-demo-roles>summary{min-height:44px}}
+
+/* Operational flows: bounded lists, visible selection state and comfortable continuation. */
+.absence-teachers,.substitution-review{max-height:min(48dvh,520px);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.absence-teachers>.checkboxrow,.substitution-choice{min-height:48px;border-bottom:1px solid var(--line);gap:10px;padding-block:9px}
+.absence-teachers>.checkboxrow:last-child,.substitution-choice:last-child{border-bottom:0}
+.absence-teachers>[hidden],.absence-existing[hidden]{display:none}
+.substitution-choice .grow{min-width:0;overflow-wrap:anywhere}
+.substitution-choice strong,.substitution-choice small{display:block}
+.substitution-choice small{color:var(--sub);margin-top:3px}
+.modalbody details .pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){.lesson-host .modalfoot{flex-wrap:wrap;gap:6px}.lesson-host .lesson-next-save{flex:1 1 auto;min-height:44px}.lesson-host .modalfoot .btn.primary{flex:1 1 auto}.absence-teachers,.substitution-review{max-height:min(42dvh,440px)}}
