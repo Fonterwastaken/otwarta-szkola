@@ -23,7 +23,7 @@ WIDTHS = (320, 360, 390, 430, 768, 1024, 1440, 1920)
 ROLES = ('teacher', 'student', 'parent', 'director', 'secretary', 'admin')
 GATE_RULES = {'button-name', 'document-title', 'html-has-lang', 'label',
               'aria-valid-attr', 'aria-valid-attr-value', 'duplicate-id-aria',
-              'aria-hidden-focus', 'select-name', 'input-button-name'}
+              'aria-hidden-focus', 'select-name', 'input-button-name', 'aria-prohibited-attr'}
 
 def run(engine, output, axe_path=None):
     report = {'engine': engine, 'synthetic_only': True, 'reflow_note': '320 CSS px is a narrow viewport proxy, not a physical 200% browser zoom or screen reader test', 'views': [],
@@ -92,8 +92,22 @@ def run(engine, output, axe_path=None):
                     routes=p.locator('.sidebar .nav button').evaluate_all('(xs)=>[...new Set(xs.map(x=>x.dataset.id))]')
                     for id in routes:
                         route(id)
-                        if id in ('today','people','plan','results','messages'):
+                        if id in ('today','people','plan','results','messages','settings','year','tools'):
                             audit(role+'-'+id)
+                        if role=='director' and id=='plan':
+                            expect(p.locator('#group')).to_have_value('')
+                            assert p.locator('.calendar-slot').evaluate_all('(xs)=>xs.reduce((n,x)=>n+Number(x.dataset.count),0)')==p.evaluate('S.schedule.length')
+                        if role in ('director','secretary') and id=='year':
+                            reports=p.locator('[data-collection=reports]')
+                            if reports.count():
+                                rows=reports.locator('[data-workspace-row]')
+                                total=rows.count()
+                                query=rows.first.get_attribute('data-workspace-row').split()[0]
+                                reports.locator('[data-workspace-filter]').fill(query)
+                                assert 0<reports.locator('[data-workspace-row]:visible').count()<=total
+                                reports.locator('[data-workspace-filter]').fill('zzzz-no-match')
+                                expect(reports.locator('.workspace-record-count')).to_have_text('0 / '+str(total))
+                                reports.locator('[data-workspace-filter]').fill('')
                         reflow(role+'-'+id)
                         if id in ('people','results','plan','messages'):
                             p.set_viewport_size({'width':320,'height':844})
@@ -113,10 +127,20 @@ def run(engine, output, axe_path=None):
                             expect(p.locator('h1')).to_be_visible()
                             if tab=='grades':
                                 audit('teacher-grades')
+                            if tab=='journal':
+                                expect(p.locator('.journal-week')).to_be_visible()
+                                audit('teacher-journal')
                             reflow('teacher-'+tab)
                     route('today')
                     p.set_viewport_size({'width':390,'height':844})
                     capture(role+'-mobile')
+                    if role=='student':
+                        p.locator('.mobile-nav [data-id=learning]').click()
+                        expect(p.locator('h1')).to_have_text('Do zrobienia')
+                        p.locator('.mobile-nav [data-id=today]').click()
+                        expect(p.locator('.dashboard')).to_be_visible()
+                    if role=='parent':
+                        expect(p.locator('.mobile-nav [data-id=messages]')).to_be_visible()
                     p.set_viewport_size({'width':320,'height':844})
                     p.evaluate("document.documentElement.dataset.large='true';document.documentElement.dataset.theme='dark'")
                     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), role
