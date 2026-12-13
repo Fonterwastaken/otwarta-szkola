@@ -103,21 +103,36 @@ def projection(s,u):
     if u['role'] in ('teacher','student','parent'):
         from extensions import plan_for
         start=school_today()
-        ids=related_students(s,u);remaining=set(ids) if u['role']!='teacher' else {'teacher'}
-        future=[]
+        ids=related_students(s,u);teacher=u['role']=='teacher';remaining=set(ids) if not teacher else {'teacher'}
+        future=[];next_day=[];plans={}
         for offset in range(1,29):
             dt=start+timedelta(days=offset);day=dt.isoformat()
             if dt.weekday()>4 or not within_year(s,day) or day_exception(s,day):continue
-            for p in sorted(plan_for(s,monday(day)),key=lambda x:x['slot']):
+            week=monday(day)
+            if week not in plans:plans[week]=sorted(plan_for(s,week),key=lambda x:x['slot'])
+            found=set()
+            for p in plans[week]:
                 if p['day']!=dt.weekday():continue
                 e=effective(s,p,day)
-                if e['cancelled']:continue
-                visible=remaining.intersection(p['student_ids']) if u['role']!='teacher' else remaining if e['teacher_id']==u.get('teacher_id') else set()
+                visible=remaining.intersection(p['student_ids']) if not teacher else remaining if e['teacher_id']==u.get('teacher_id') else set()
                 if not visible:continue
-                future.append({k:e[k] for k in ('id','date','slot','subject_id','room_id')}|{'student_ids':sorted(visible) if u['role']!='teacher' else []})
-                remaining-=visible
-                if not remaining:break
+                item={k:e[k] for k in ('id','date','slot','subject_id','room_id','group_id','teacher_id','changed','cancelled') if k in e}|{'student_ids':sorted(visible) if not teacher else []}
+                next_day.append(item)
+                if not e['cancelled']:
+                    new=visible-found
+                    if new:
+                        future.append({**item,'student_ids':sorted(new) if not teacher else []})
+                        found.update(new)
+            # Each child (or teacher) gets the whole first day with active lessons.
+            if found:
+                if not teacher:
+                    for item in next_day:
+                        if item['date']==day:item['student_ids']=[sid for sid in item['student_ids'] if sid in found]
+                remaining-=found
+            else:
+                next_day=[item for item in next_day if item['date']!=day]
             if not remaining:break
+        v['next_school_day_lessons']=[x for x in next_day if teacher or x['student_ids']]
         v['next_school_lessons']=future
     task_ids=related_students(s,u)
     v['school_tasks']=[x for x in s.get('school_tasks',[]) if (u['role']=='teacher' and x['teacher_id']==u.get('teacher_id') and can_teach(s,u,x['group_id'],x['subject_id'])) or u['role']=='director' or (u['role'] in ('student','parent') and not x.get('cancelled') and task_ids.intersection(x['student_ids']))]
