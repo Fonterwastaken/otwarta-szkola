@@ -149,10 +149,16 @@ def run(engine, output, axe_path=None):
                         assert self_duplicate==0
                     for id in routes:
                         route(id)
-                        if id in ('today','people','plan','results','messages','settings','year','tools'):
+                        if id in ('today','people','plan','results','messages','announcements','settings','year','tools'):
                             audit(role+'-'+id)
-                        if id in ('today','people','plan','results','messages'):
+                        if id in ('today','people','plan','results','messages','announcements'):
                             capture(role+'-'+id+'-desktop')
+                        if id=='announcements':
+                            assert p.locator('.announcement-card').count()>0,(role,'empty public preview feed')
+                            assert p.locator('[data-action=publish-announcement]').count()==int(role=='director'),(role,'announcement permission')
+                        if id=='messages':
+                            assert p.locator('[data-action=msg-tab][data-id=announcements]').count()==0
+                            assert p.locator('.message-open').evaluate_all("xs=>xs.every(e=>S.messages.find(m=>m.id===e.dataset.id)?.kind!=='announcement')")
                         if role=='director' and id=='plan':
                             expect(p.locator('#group')).to_have_value('')
                             assert p.locator('.calendar-slot').evaluate_all('(xs)=>xs.reduce((n,x)=>n+Number(x.dataset.count),0)')==p.evaluate('S.schedule.length')

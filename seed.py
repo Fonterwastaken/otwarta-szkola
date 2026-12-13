@@ -1,5 +1,5 @@
 from domain import monday, day_of, solve_schedule, school_today
-from datetime import date
+from datetime import date, timedelta
 
 ROLES={'student':'Uczeń','parent':'Rodzic','teacher':'Nauczyciel','director':'Dyrekcja','secretary':'Sekretariat','admin':'Administrator'}
 
@@ -27,3 +27,50 @@ def seed():
         for j,student in enumerate(students):
             grades.append({'id':f'g{i}-{j}','student_id':student['id'],'subject_id':sub['id'],'group_id':student['class_id'],'teacher_id':next(t for s,t,_ in [('math','t1',5),('pol','t3',4),('phys','t5',3),('eng','t4',3),('it','t2',2),('hist','t3',2)] if s==sub['id']),'value':[4,5,3,5,4,4,6,3][j],'weight':2,'title':'Sprawdzian 1','comment':'','date':day_of(week,0),'published':True,'version':1})
     return {'school':{'name':'Liceum demonstracyjne','year':f'{start}/{start+1}','profile':'Liceum ogólnokształcące','lesson_minutes':45},'week':week,'users':users,'subjects':subjects,'teachers':teachers,'students':students,'groups':groups,'rooms':rooms,'requirements':requirements,'schedule':schedule,'schedule_history':[],'lessons':lessons,'grades':grades,'grade_columns':[],'school_tasks':[],'learning_progress':[],'assessments':[{'id':'a1','group_id':'4B','subject_id':'math','teacher_id':'t1','title':'Sprawdzian – funkcje','date':day_of(week,4),'scope':'Funkcje i ich własności','type':'Sprawdzian'},{'id':'a2','group_id':'4B','subject_id':'phys','teacher_id':'t5','title':'Kartkówka – ruch','date':day_of(week,3),'scope':'Ruch jednostajny','type':'Kartkówka'}],'messages':[{'id':'m1','from':'director','to':['teacher','parent','student'],'title':'Organizacja tygodnia','body':'W piątek odbędzie się spotkanie informacyjne. Szczegóły w sekretariacie.','date':day_of(week,0),'read_by':[],'kind':'announcement'}],'requests':[],'substitutions':[],'absences':[],'documents':[],'personal_tasks':[],'audit':[],'preferences':{},'revision':1}
+
+
+def preview_seed():
+    """Rich, deterministic fictional fixtures for new isolated public preview tenants."""
+    s=seed();now=school_today();week=s['week'];start=int(s['school']['year'].split('/')[0]);lower=date(start,9,1);upper=date(start+1,8,31)
+    names=['Natalia Wrona','Jakub Zielony','Lena Czerwińska','Kacper Krawiec','Emilia Sowa','Antoni Król','Hanna Brzoza','Oliwier Wróbel','Maja Gajda','Leon Wilk','Pola Łuczak','Jan Wesoły','Alicja Zając','Franciszek Wysocki','Nina Bąk','Igor Kłos']
+    for i,n in enumerate(names):
+        group='4B' if i<8 else '2A'
+        s['students'].append({'id':f's{i+9}','name':n,'class_id':group,'number':5+i%8,'active':True})
+    rosters={g['id']:[p['id'] for p in s['students'] if p['class_id']==g['id']] for g in s['groups']}
+    for g in s['groups']:g['student_ids']=list(rosters[g['id']])
+    for q in s['requirements']+s['schedule']:q['student_ids']=list(rosters[q['group_id']])
+    for lesson in s['lessons']:
+        for sid in rosters[lesson['group_id']]:lesson['attendance'].setdefault(sid,'present')
+    topics={'math':['Funkcje i wykresy','Równania i nierówności','Powtórzenie przed sprawdzianem'],'pol':['Interpretacja tekstu','Argumentacja i rozprawka','Czytanie ze zrozumieniem'],'phys':['Ruch i jego opis','Energia i praca','Ćwiczenia obliczeniowe'],'eng':['Reading and vocabulary','Present and past tenses','Speaking practice'],'it':['Algorytmy i struktury danych','Ćwiczenia programistyczne','Projekt zespołowy'],'hist':['Chronologia wydarzeń','Analiza źródeł','Powtórzenie działu']}
+    for offset in (7,14,21):
+        past=(date.fromisoformat(week)-timedelta(days=offset)).isoformat()
+        for p in s['schedule']:
+            dt=day_of(past,p['day'])
+            if not lower<=date.fromisoformat(dt)<=min(now,upper):continue
+            roster=rosters[p['group_id']]
+            s['lessons'].append({'id':f"{past}:{p['id']}",'plan_id':p['id'],'date':dt,'group_id':p['group_id'],'subject_id':p['subject_id'],'teacher_id':p['teacher_id'],'topic':topics[p['subject_id']][(p['slot']+offset//7)%3],'attendance':{sid:('late' if (i+p['slot']+offset)%13==0 else 'absent' if i>0 and (i+p['day']+offset)%17==0 else 'present') for i,sid in enumerate(roster)},'version':1})
+    by_subject={q['subject_id']:q['teacher_id'] for q in s['requirements']}
+    for i,subject in enumerate(s['subjects']):
+        for j,st in enumerate(s['students']):
+            rounds=range(3) if j<8 else range(4)
+            for k in rounds:
+                dt=max(lower,min(now,upper,date.fromisoformat(week)-timedelta(days=7*(k+1)))).isoformat()
+                title=['Kartkówka','Praca na lekcji','Zadanie domowe','Sprawdzian 1'][k]
+                s['grades'].append({'id':f'preview-g-{i}-{j}-{k}','student_id':st['id'],'subject_id':subject['id'],'group_id':st['class_id'],'teacher_id':by_subject[subject['id']],'value':2+(i*3+j+k*2)%5,'weight':[2,1,1,2][k],'title':title,'comment':'','date':dt,'published':True,'version':1})
+    audience=[u['id'] for u in s['users'] if u['role']!='admin' and u['id']!='director']
+    s['messages'][0].update(to=audience,schoolwide=True)
+    for i,(title,body) in enumerate([('Konsultacje z nauczycielami','Terminy konsultacji dostępne są w sekretariacie. Uczniowie mogą zgłaszać pytania przed zajęciami.'),('Biblioteka szkolna','Zachęcamy do wypożyczania lektur i korzystania z czytelni podczas długiej przerwy.'),('Szkolny dzień projektów','Klasy przygotowują krótkie prezentacje swoich projektów. Szczegóły przekażą wychowawcy.')]):
+        s['messages'].append({'id':f'preview-ann-{i}','from':'director','to':list(audience),'title':title,'body':body,'date':max(lower,min(now,upper)-timedelta(days=i+1)).isoformat(),'kind':'announcement','schoolwide':True,'read_by':['teacher'] if i==1 else []})
+    for i,(sender,receivers,title,body) in enumerate([('teacher',['parent'],'Postępy z matematyki','Dziękuję za kontakt. Zachęcam do powtórzenia funkcji przed kolejną lekcją.'),('parent',['teacher'],'Pytanie o konsultacje','Czy możemy ustalić termin krótkiej rozmowy?'),('teacher',['student'],'Materiały do powtórki','Proszę przejrzeć przykłady z ostatniej lekcji.'),('secretary',['parent'],'Dokument szkolny','W sekretariacie można odebrać przygotowany dokument.'),('director',['secretary','teacher'],'Organizacja konsultacji','Proszę sprawdzić terminy przed udostępnieniem uczniom.'),('teacher2',['director'],'Pracownia informatyczna','Przesyłam informację o przygotowaniu stanowisk.')]):
+        s['messages'].append({'id':f'preview-msg-{i}','from':sender,'to':receivers,'title':title,'body':body,'date':max(lower,min(now,upper)-timedelta(days=i%3)).isoformat(),'read_by':[],'kind':'message','thread_id':f'preview-thread-{i}'})
+    for i,(sid,kind,status,body) in enumerate([('s1','Konsultacja','Oczekuje','Prośba o termin rozmowy.'),('s5','Zaświadczenie','Oczekuje','Prośba o zaświadczenie o uczęszczaniu do szkoły.'),('s1','Zgoda','Zaakceptowany','Zgoda na udział w zajęciach dodatkowych.'),('s5','Konsultacja','Odrzucony','Termin wymaga ponownego ustalenia.')]):
+        s['requests'].append({'id':f'preview-request-{i}','from':'parent','student_id':sid,'type':kind,'lesson_id':None,'body':body,'date':max(lower,min(now,upper)-timedelta(days=i)).isoformat(),'status':status})
+    s['materials']=[]
+    for i,q in enumerate(s['requirements']):
+        s['materials'].append({'id':f'preview-material-{i}','group_id':q['group_id'],'subject_id':q['subject_id'],'teacher_id':q['teacher_id'],'title':'Materiały do powtórki – '+topics[q['subject_id']][0],'body':'Powtórz zagadnienia z lekcji. Rozwiąż przykładowe ćwiczenia i zapisz pytania na konsultacje.','published':True,'date':max(lower,min(now,upper)).isoformat()})
+        dt=min(upper,max(lower,now+timedelta(days=3+i%5)))
+        if dt>=now:
+            s['school_tasks'].append({'id':f'preview-task-{i}','group_id':q['group_id'],'subject_id':q['subject_id'],'teacher_id':q['teacher_id'],'student_ids':list(q['student_ids']),'title':'Przygotuj się: '+topics[q['subject_id']][1],'description':'Przeczytaj notatki z lekcji i rozwiąż dwa przykłady.','date':dt.isoformat(),'cancelled':False,'version':1})
+    for i,(sid,kind) in enumerate([('s1','Zaświadczenie o uczęszczaniu do szkoły'),('s5','Potwierdzenie danych ucznia')]):
+        s['documents'].append({'id':f'preview-doc-{i}','student_id':sid,'type':kind,'date':max(lower,min(now,upper)).isoformat(),'body':'DEMONSTRACJA – DOKUMENT NIEOFICJALNY\n'+kind,'status':'Szkic','version':1,'created_by':'secretary'})
+    return s
