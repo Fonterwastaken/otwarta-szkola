@@ -33,6 +33,7 @@ class Browser(unittest.TestCase):
                     p=browser.new_page(viewport={'width':320,'height':844});errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
                     p.goto(f'http://127.0.0.1:{server.server_port}/');cta=p.locator('[data-action=landing-enter]');expect(cta).to_be_visible()
                     expect(cta).to_have_text('Otwórz dziennik')
+                    expect(p.locator('.landing-intro .landing-note')).to_contain_text('Nie wpisuj prawdziwych danych uczniów')
                     for width in (320,360,390,430,768,1024,1440,1920):
                         p.set_viewport_size({'width':width,'height':844})
                         self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width)
@@ -47,6 +48,50 @@ class Browser(unittest.TestCase):
                     expect(p.locator('.dashboard')).to_be_visible()
                     self.assertEqual(errors,[]);browser.close()
             finally:server.shutdown();server.server_close();thread.join()
+    def test_draft_recovery_when_initial_sync_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            server=App(('127.0.0.1',0),str(Path(tmp)/'demo.sqlite'),public_demo=True)
+            thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            try:
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or (None if os.environ.get('CI') else shutil.which('chromium')),args=['--no-sandbox'])
+                    p=browser.new_page(viewport={'width':1440,'height':1000},service_workers='block')
+                    errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+                    def unavailable(route):
+                        if route.request.method=='GET':route.abort()
+                        else:route.continue_()
+                    p.route('**/api/drafts',unavailable)
+                    p.goto(f'http://127.0.0.1:{server.server_port}/')
+                    p.locator('[data-action=login][data-id=teacher]').click()
+                    expect(p.locator('.dashboard')).to_be_visible()
+                    self.assertIsNone(p.evaluate('draftScope'))
+                    def open_grade():
+                        p.locator('.sidebar [data-id=journal]').click()
+                        expect(p.locator('.class-workspace')).to_be_visible()
+                        p.wait_for_function('()=>!busy')
+                        p.locator('[data-action=class-tab][data-id=grades]').click()
+                        expect(p.locator('.layout')).to_have_attribute('data-page','grades')
+                        p.wait_for_function('()=>!busy')
+                        p.locator('[data-action=add-grade]').first.click()
+                        expect(p.locator('#modal-form')).to_be_visible()
+                    open_grade()
+                    p.locator('[name=title]').fill('Szkic po przerwie połączenia')
+                    expect(p.locator('#draft-status')).to_contain_text('tylko w tej karcie')
+                    p.wait_for_function('()=>draftPending.size>0')
+                    p.unroute('**/api/drafts')
+                    p.evaluate('()=>flushDrafts()')
+                    p.wait_for_function('()=>draftScope!==null&&draftPending.size===0')
+                    expect(p.locator('#draft-status')).to_have_text('Szkic zapisany')
+                    p.locator('dialog [data-action=close]').first.click()
+                    expect(p.locator('dialog')).to_be_hidden()
+                    p.reload()
+                    expect(p.locator('.dashboard')).to_be_visible()
+                    open_grade()
+                    expect(p.locator('[name=title]')).to_have_value('Szkic po przerwie połączenia')
+                    expect(p.locator('.draft-notice')).to_be_visible()
+                    self.assertEqual(errors,[]);browser.close()
+            finally:server.shutdown();server.server_close();thread.join()
+
     def test_confirmed_retry_and_staged_import(self):
         with tempfile.TemporaryDirectory() as tmp:
             server=App(('127.0.0.1',0),str(Path(tmp)/'demo.sqlite'));thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()

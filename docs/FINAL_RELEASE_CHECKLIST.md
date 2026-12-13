@@ -7,6 +7,11 @@ This is the single closure backlog for V2. Do not start a new cosmetic iteration
 - Final candidate extends this reference: private overview acknowledgement per authorized child, direct day excuses, full subject attendance history, retake explanation, resumable grade drafts, keyed rows, scoped group selection and explicit send limit, reply draft continuity, plan-week notification, Warsaw school clock, coherent headers/queues, keyboard focus in attendance, and narrow dark/large-text regression checks.
 - V2 reference run 49039144443 subsequently passed 130 tests and all three existing jobs, with 147 PNGs. Package A extends this exact reference with three additional native browser jobs, automated accessibility reports, full-size synthetic UI stress, reviewed visual comparisons and versioned host/rollback checks. See [QA_PACKAGE_A.md](QA_PACKAGE_A.md) for precise evidence and remaining manual acceptance. Never copy a failed build into a release baseline.
 
+## Verified release reference (2026-12-13)
+- Exact SHA `88fb96f42efbb2269f19c092218bd68a6d25c34b`, [run 49109924906](https://github.com/Fonterwastaken/otwarta-szkola/actions/runs/49109924906): all six CI jobs passed; 136 tests, zero skips; 45 desktop and 45 mobile DOM routes.
+- Visual artifact 16674443361: 135 PNGs with a matching manifest of role, route, tab, heading, theme and viewport. Contact-sheet review across six roles completed; representative screenshots inspected. Full physical device, assistive technology and timed staff acceptance are still open.
+- This is evidence for the reference SHA only. Re-run all gates after any subsequent change. An authorized rights-holder must still approve licensing; LICENSE is absent at the reference. Confirm a private vulnerability channel, incident owner, deployment URL, version-matched smoke and rollback before public sharing.
+
 ## A — Engineering and product acceptance (P0 for public synthetic preview)
 
 | ID | Scenario | Acceptance evidence / exit condition |
