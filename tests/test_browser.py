@@ -21,6 +21,29 @@ class Browser(unittest.TestCase):
                             page.locator('.sidebar .nav button').nth(i).click();page.wait_for_timeout(40);self.assertTrue(page.locator('h1').is_visible())
                     page.locator('#role').select_option('director');page.locator('#role option[value="director"][selected]').wait_for(state='attached');expect(page.locator('#role')).to_have_value('director');page.locator('.sidebar [data-id=plan]').click();page.locator('[data-action=generate]').click();page.locator('#modal-form button[type=submit]').click();page.locator('[data-action=publish-plan]').wait_for();self.assertIn('38',page.locator('main').inner_text());page.locator('#role').select_option('student');page.locator('#role option[value="student"][selected]').wait_for(state='attached');expect(page.locator('#role')).to_have_value('student');page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(120);page.locator('.mobile-nav [data-id=plan]').click();self.assertTrue(page.locator('.lesson-list-mobile').is_visible());self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'));self.assertEqual(errors,[]);browser.close()
             finally: server.shutdown();server.server_close();thread.join()
+    def test_landing_direct_entry_and_role_navigation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            server=App(('127.0.0.1',0),str(Path(tmp)/'demo.sqlite'),public_demo=True);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            try:
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or (None if os.environ.get('CI') else shutil.which('chromium')),args=['--no-sandbox'])
+                    p=browser.new_page(viewport={'width':320,'height':844});errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+                    p.goto(f'http://127.0.0.1:{server.server_port}/');cta=p.locator('[data-action=landing-enter]');expect(cta).to_be_visible()
+                    expect(cta).to_have_text('Otwórz dziennik')
+                    for width in (320,360,390,430,768,1024,1440,1920):
+                        p.set_viewport_size({'width':width,'height':844})
+                        self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width)
+                        rect=cta.bounding_box();self.assertLessEqual(rect['y']+rect['height'],844)
+                        self.assertGreaterEqual(rect['height'],44)
+                    self.assertEqual(p.locator('#role-panel > .role-grid [data-action=login]').count(),6)
+                    p.set_viewport_size({'width':390,'height':844})
+                    p.locator('.landing-secondary').click()
+                    expect(p.locator('#role-panel [data-id=teacher]')).to_be_visible()
+                    p.evaluate('window.scrollTo(0,0)');cta.click()
+                    expect(p.locator('.layout')).to_have_attribute('data-role','student')
+                    expect(p.locator('.dashboard')).to_be_visible()
+                    self.assertEqual(errors,[]);browser.close()
+            finally:server.shutdown();server.server_close();thread.join()
     def test_confirmed_retry_and_staged_import(self):
         with tempfile.TemporaryDirectory() as tmp:
             server=App(('127.0.0.1',0),str(Path(tmp)/'demo.sqlite'));thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
