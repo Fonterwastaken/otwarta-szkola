@@ -111,6 +111,7 @@ class Browser(unittest.TestCase):
                     self.assertEqual(errors,[]);browser.close()
             finally:server.shutdown();server.server_close();thread.join()
     def test_workspace_visual_review(self):
+        import json
         from playwright.sync_api import expect
         with tempfile.TemporaryDirectory() as tmp:
             server=App(('127.0.0.1',0),str(Path(tmp)/'demo.sqlite'),public_demo=True)
@@ -121,8 +122,32 @@ class Browser(unittest.TestCase):
                     p=browser.new_page(viewport={'width':1440,'height':1000});errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
                     output=os.environ.get('SKEDIO_SCREENSHOTS')
                     if output: Path(output).mkdir(parents=True,exist_ok=True)
+                    evidence=[]
+                    def settled():
+                        p.wait_for_function('()=>!busy')
+                        expect(p.locator('h1')).to_be_visible()
+                    def class_tab(tab):
+                        p.locator('[data-action=class-tab][data-id="'+tab+'"]').click()
+                        settled()
+                        expect(p.locator('.layout')).to_have_attribute('data-page',tab if tab in ('grades','assessments') else 'journal')
+                        expect(p.locator('[data-action=class-tab][data-id="'+tab+'"]')).to_have_attribute('aria-pressed','true')
+                    def route_to(route):
+                        p.locator('.sidebar [data-id="'+route+'"]').first.click()
+                        settled()
+                        if route=='journal':
+                            expect(p.locator('.class-workspace')).to_be_visible()
+                            class_tab('journal')
+                        expect(p.locator('.layout')).to_have_attribute('data-page',route)
+                        expect(p.locator('.sidebar [data-id="'+route+'"]').first).to_have_attribute('aria-current','page')
                     def capture(name):
-                        if output:p.screenshot(path=str(Path(output)/(name+'.png')),animations='disabled',full_page=True)
+                        settled()
+                        if output:
+                            info=p.evaluate("""()=>{const l=document.querySelector('.layout');return {role:l?.dataset.role||null,page:l?.dataset.page||'landing',heading:document.querySelector('h1')?.textContent.trim(),tab:document.querySelector('.class-tabs [aria-pressed=true]')?.dataset.id||null,theme:document.documentElement.dataset.theme,large:document.documentElement.dataset.large==='true',width:innerWidth,height:innerHeight}}""")
+                            if name!='00-landing':
+                                assert info['role']==name.split('-')[0], (name,info)
+                            p.screenshot(path=str(Path(output)/(name+'.png')),animations='disabled',full_page=True)
+                            evidence.append({'file':name+'.png',**info})
+                            (Path(output)/'manifest.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
                     p.goto(f'http://127.0.0.1:{server.server_port}/')
                     p.locator('[data-action=login][data-id=teacher]').wait_for();capture('00-landing')
                     p.locator('[data-action=login][data-id=teacher]').click();p.locator('.dashboard').wait_for()
@@ -143,8 +168,7 @@ class Browser(unittest.TestCase):
                         routes=p.locator('.sidebar .nav button').evaluate_all('(xs)=>[...new Set(xs.map(x=>x.dataset.id))]')
                         for route in routes:
                             p.set_viewport_size({'width':1440,'height':1000})
-                            p.locator('.sidebar [data-id="'+route+'"]').first.click()
-                            expect(p.locator('h1')).to_be_visible()
+                            route_to(route)
                             capture(role+'-'+route+'-desktop')
                             p.set_viewport_size({'width':390,'height':844})
                             self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'),role+' '+route+' mobile')
@@ -161,7 +185,7 @@ class Browser(unittest.TestCase):
                         if role=='director':
                             # Synthetic display stress only: no fictitious entries are written to the database.
                             p.set_viewport_size({'width':1440,'height':1000})
-                            p.locator('.sidebar [data-id=plan]').click()
+                            route_to('plan')
                             p.locator('#group').select_option('')
                             p.evaluate("""()=>{window.savedSchedule=S.schedule;const base=S.schedule[0];if(base){const extra=Array.from({length:32},(_,i)=>({...base,id:'ui-stress-'+i,day:0,slot:0,group_id:'Grupa demonstracyjna '+i+' – długa nazwa'}));S.schedule=[...S.schedule,...extra];render()}}""")
                             if p.locator('.calendar-slot[data-count]').count():
@@ -169,8 +193,11 @@ class Browser(unittest.TestCase):
                                 self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                                 capture('director-dense-plan-desktop')
                             p.locator('[data-action=calendar-layout][data-id=day]').click()
-                            p.locator('.lesson-list-mobile [data-action=day][data-id="0"]').click()
+                            settled()
                             expect(p.locator('.lesson-list-mobile')).to_be_visible()
+                            p.locator('.lesson-list-mobile [data-action=day][data-id="0"]').click()
+                            settled()
+                            expect(p.locator('.lesson-list-mobile [data-action=day][data-id="0"]')).to_have_attribute('aria-pressed','true')
                             p.set_viewport_size({'width':320,'height':900})
                             self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                             capture('director-dense-plan-mobile')
@@ -178,11 +205,10 @@ class Browser(unittest.TestCase):
                             p.set_viewport_size({'width':1440,'height':1000})
                         if role=='teacher':
                             p.set_viewport_size({'width':1440,'height':1000})
-                            p.locator('.sidebar [data-id=journal]').click()
+                            route_to('journal')
                             for tab in ('grades','assessments','class-attendance','class-materials','class-roster'):
                                 p.set_viewport_size({'width':1440,'height':1000})
-                                p.locator('[data-action=class-tab][data-id="'+tab+'"]').click()
-                                expect(p.locator('h1')).to_be_visible()
+                                class_tab(tab)
                                 capture(role+'-'+tab+'-desktop')
                                 p.set_viewport_size({'width':390,'height':844})
                                 self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'),tab+' mobile')
@@ -199,7 +225,7 @@ class Browser(unittest.TestCase):
                                     if width<=768:
                                         self.assertTrue(p.locator('.class-tabs button').evaluate_all("(xs)=>xs.every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.height>=44})"))
                         p.set_viewport_size({'width':1440,'height':1000})
-                        p.locator('.sidebar [data-id=today]').click()
+                        route_to('today')
                         for width in (320,360,430,768,1024,1920):
                             p.set_viewport_size({'width':width,'height':900})
                             self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'),role+' '+str(width))
@@ -211,7 +237,9 @@ class Browser(unittest.TestCase):
                     p.set_viewport_size({'width':1440,'height':1000})
                     p.locator('#role').select_option('secretary')
                     p.locator('#role option[value="secretary"][selected]').wait_for(state='attached')
-                    p.locator('.sidebar [data-id=people]').click()
+                    expect(p.locator('.layout')).to_have_attribute('data-role','secretary')
+                    settled()
+                    route_to('people')
                     expect(p.locator('.records-table')).to_be_visible();capture('secretary-records')
                     p.locator('#people-filter').fill('zzzz-no-match')
                     expect(p.locator('#people-empty')).to_be_visible()
