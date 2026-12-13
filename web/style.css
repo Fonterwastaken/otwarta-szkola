@@ -464,3 +464,44 @@ html{scrollbar-gutter:stable}
 .decision-context small{color:var(--sub);margin-top:4px}
 #assessment-override[hidden]{display:none}
 @media(max-width:540px){.planner-item{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:6px 8px;align-items:center}.planner-item>.avatar{grid-column:1;grid-row:1}.planner-item>.planner-open{grid-column:2/4;grid-row:1}.planner-item>.tag{grid-column:2;grid-row:2;justify-self:start;white-space:normal}.planner-item>.btn{grid-column:3;grid-row:2;min-height:44px}.planner-item .planner-open{padding-block:3px}}
+
+/* Context-first workspace: one selected section, no duplicate mobile matrices. */
+.family-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid var(--line);margin:18px 0 24px}
+.family-stat{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;background:transparent;border:0;border-radius:0;padding:12px 16px;min-height:68px;gap:4px}
+.family-stat+ .family-stat{border-left:1px solid var(--line)}
+.family-stat strong{font-size:1.28rem;font-weight:650;font-variant-numeric:tabular-nums}
+.family-stat:hover{background:var(--workspace)}
+.dashboard:not(.dashboard-student):not(.dashboard-parent):not(.dashboard-teacher) .dash-summary{margin-top:24px}
+.selected-workspace{display:block;min-width:0}
+.selected-workspace>.card{max-width:100%;margin:0}
+.workspace-index{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.workspace-index .btn{min-height:40px;background:var(--surface);font-size:.85rem}
+.workspace-index .btn.active{border-color:var(--accent);background:var(--accentbg);color:var(--accent)}
+.year-close-filters{align-items:center}
+.year-decisions{max-height:min(48dvh,520px);overflow:auto;padding-right:4px}
+.year-decisions [hidden],#year-confirm[hidden],.decision-row .field[hidden]{display:none!important}
+.year-decisions .decision-row{padding:10px 0;border-bottom:1px solid var(--line)}
+.receipt-recovery{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.receipt-recovery>span{flex:1 1 240px;min-width:0}
+.grade-mobile-roster,.column-mobile-review,.attendance-mobile-list{display:none}
+.sequence-picks .btn{min-height:58px;font-size:1.3rem;font-weight:600}
+@media(max-width:900px){
+ .grade-matrix,.attendance-matrix,.calendar-view-switch{display:none!important}
+ .grade-mobile-roster,.column-mobile-review,.attendance-mobile-list{display:block}
+ .grade-mobile-roster>.priority-row,.attendance-mobile-list>.priority-row{width:100%;min-height:58px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 0;gap:10px}
+ .grade-mobile-roster>.priority-row[hidden]{display:none}
+ .grade-mobile-roster>.priority-row>strong,.attendance-mobile-list>.priority-row>strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+ .grade-mobile-roster .dash-action-copy,.attendance-mobile-list .dash-action-copy{flex:1;min-width:0}
+ .column-mobile-review .listrow{min-height:54px}
+ .column-mobile-review .listrow>.btn{min-width:54px;min-height:44px}
+ .workspace-index .btn{min-height:44px}
+ .family-summary{margin:14px 0 20px}
+ .family-stat{padding:10px 12px}
+ .year-decisions{max-height:min(42dvh,440px)}
+ .layout[data-page=grades] .grade-edit-actions{position:relative;display:flex;gap:6px;flex-wrap:wrap}
+ .layout[data-page=grades] .grade-edit-actions>.btn{min-height:44px}
+ .layout[data-page=grades] .grade-edit-actions>[data-action=save-column],.layout[data-page=grades] .grade-edit-actions>[data-action=publish-column]{flex:1 1 140px}
+ .column-sequence{margin:12px 0;max-width:none;padding:14px}
+ .column-sequence h2{font-size:1.35rem}
+ .column-sequence .sequence-picks .btn{min-height:62px}
+}
