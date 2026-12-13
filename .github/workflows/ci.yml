@@ -40,6 +40,8 @@ jobs:
           GRANT CONNECT ON DATABASE skedio_ci TO skedio;
           GRANT USAGE, CREATE ON SCHEMA public TO skedio;
           SQL
+      - name: Verify pinned BoardUI source conversion
+        run: python scripts/build_boardui.py --check
       - name: JavaScript syntax gate
         run: node --check web/app.js && node --check web/features.js && node --check web/sw.js
       - name: Full test suite — no skipped tests

@@ -767,7 +767,7 @@ class Handler(BaseHTTPRequestHandler):
                 except (DomainError,ValueError,TypeError) as e:return self.reply(400,{'error':str(e)})
             else:state=projection(s,u)
             state['demo_login']=self.server.demo;state['public_demo']=self.server.public_demo;return self.reply(200,state)
-        files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/heroui.css':('heroui.css','text/css; charset=utf-8'),'/design.css':('design.css','text/css; charset=utf-8'),'/manifest.webmanifest':('manifest.webmanifest','application/manifest+json'),'/icon.svg':('icon.svg','image/svg+xml'),'/sw.js':('sw.js','text/javascript; charset=utf-8'),'/features.js':('features.js','text/javascript; charset=utf-8'),'/vault.js':('vault.js','text/javascript; charset=utf-8')}
+        files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/boardui.css':('boardui.css','text/css; charset=utf-8'),'/design.css':('design.css','text/css; charset=utf-8'),'/manifest.webmanifest':('manifest.webmanifest','application/manifest+json'),'/icon.svg':('icon.svg','image/svg+xml'),'/sw.js':('sw.js','text/javascript; charset=utf-8'),'/features.js':('features.js','text/javascript; charset=utf-8'),'/vault.js':('vault.js','text/javascript; charset=utf-8')}
         if p in files:
             f,m=files[p];return self.reply(200,(WEB/f).read_bytes(),m)
         return self.reply(404,{'error':'Nie znaleziono'})

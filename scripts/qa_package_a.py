@@ -50,7 +50,7 @@ def run(engine, output, axe_path=None):
                 p.on('pageerror', lambda e: report['errors'].append(str(e)))
                 p.goto(f'http://127.0.0.1:{app.server_port}/')
                 p.locator('[data-action=login][data-id=teacher]').wait_for()
-                assert p.evaluate("""()=>{const b=document.querySelector('[data-action=landing-enter]');return !!b&&b.classList.contains('button--primary')&&getComputedStyle(b).getPropertyValue('--button-bg').trim()!==''&&[...document.styleSheets].some(s=>s.href?.endsWith('/heroui.css')&&s.cssRules.length>0)}"""), 'Official HeroUI stylesheet or primary button missing'
+                assert p.evaluate("""()=>{const b=document.querySelector('[data-action=landing-enter]'),s=getComputedStyle(b);return !!b&&b.classList.contains('bui-button')&&b.classList.contains('bg-button-primary')&&s.getPropertyValue('--color-background-full').trim()!==''&&s.backgroundImage.includes('linear-gradient')&&[...document.styleSheets].some(s=>s.href?.endsWith('/boardui.css')&&s.cssRules.length>0)&&![...document.styleSheets].some(s=>s.href?.endsWith('/heroui.css'))}"""), 'BoardUI tokens, native button recipe or single-theme contract missing'
                 if axe_path:
                     p.add_script_tag(path=str(axe_path))
                 def audit(label):
