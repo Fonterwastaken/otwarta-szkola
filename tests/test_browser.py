@@ -15,6 +15,9 @@ class Browser(unittest.TestCase):
                 with sync_playwright() as pw:
                     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or (None if os.environ.get('CI') else shutil.which('chromium')),args=['--no-sandbox']);page=browser.new_page(viewport={'width':1440,'height':1000});errors=[];page.on('pageerror',lambda e: errors.append(str(e)));
                     page.goto(f'http://127.0.0.1:{server.server_port}/');page.locator('[data-action=login][data-id=teacher]').click();page.locator('h1').wait_for();page.locator('.sidebar [data-id=journal]').click();page.locator('[data-action=class-tab][data-id=grades]').click();page.locator('[data-action=add-grade]').first.click();page.locator('[name=title]').fill('Test przeglądarkowy');page.locator('[name=value]').fill('6');page.locator('#modal-form button[type=submit]').click();page.locator('dialog').wait_for(state='hidden');page.locator('#role').select_option('student');expect(page.locator('h1')).to_contain_text('Cześć,');page.locator('.sidebar [data-id=results]').click();page.locator('[data-action=result-tab][data-id=attendance]').click();expect(page.get_by_role('heading',name='Frekwencja ogółem')).to_be_visible();page.locator('[data-action=result-tab][data-id=grades]').click();page.locator('[data-action=subject][data-id=math]').click();self.assertIn('Test przeglądarkowy',page.locator('dialog').inner_text());page.locator('dialog [data-action=close]').first.click()
+                    page.locator('.sidebar [data-id=learning]').click();page.locator('[data-action=new-task]').click();page.locator('[name=title]').fill('Zadanie do sprawdzenia');page.locator('#modal-form button[type=submit]').click();expect(page.locator('dialog')).to_be_hidden()
+                    page.locator('.sidebar [data-id=today]').click();page.locator('[data-action=learning-detail]').filter(has_text='Zadanie do sprawdzenia').click();expect(page.locator('#modal-title')).to_have_text('Zadanie do sprawdzenia');page.locator('#modal-form button[type=submit]').click();expect(page.locator('dialog')).to_be_hidden()
+                    page.locator('.sidebar [data-id=learning]').click();page.locator('details.advanced-fields summary').filter(has_text='Ukończone').click();expect(page.locator('.planner-item.prepared').filter(has_text='Zadanie do sprawdzenia')).to_be_visible()
                     for role in ['parent','director','secretary','admin','teacher2']:
                         page.locator('#role').select_option(role);page.locator(f'#role option[value="{role}"][selected]').wait_for(state='attached');expect(page.locator('#role')).to_have_value(role)
                         for i in range(page.locator('.sidebar .nav button').count()):
@@ -278,6 +281,13 @@ class Browser(unittest.TestCase):
                     expect(p.locator('.column-sequence')).to_be_visible()
                     expect(p.locator('.grade-matrix')).to_be_hidden()
                     expect(p.locator('.column-sequence .column-entry')).to_be_focused()
+                    p.locator('.column-sequence .column-entry').fill('18')
+                    p.locator('[data-action=publish-column]').click()
+                    expect(p.locator('#modal-title')).to_have_text('Zapisać i opublikować oceny?')
+                    expect(p.locator('dialog')).to_contain_text('1 ocen')
+                    p.locator('#modal-form button[type=submit]').click()
+                    expect(p.locator('dialog')).to_be_hidden()
+                    expect(p.locator('#toast')).to_contain_text('Zapisano i opublikowano')
                     p.locator('[data-action=close-column]').click()
                     p.set_viewport_size({'width':1440,'height':1000})
                     p.locator('main [data-action=bulk]').click()
