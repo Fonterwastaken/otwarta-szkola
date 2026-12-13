@@ -162,6 +162,23 @@ def run(engine, output, axe_path=None):
                         if role=='director' and id=='plan':
                             expect(p.locator('#group')).to_have_value('')
                             assert p.locator('.calendar-slot').evaluate_all('(xs)=>xs.reduce((n,x)=>n+Number(x.dataset.count),0)')==p.evaluate('S.schedule.length')
+                            # Actual user interactions must preserve the other independent selectors.
+                            values=[]
+                            for control in ('group','calendar-teacher','calendar-room'):
+                                field=p.locator('.sk-field-control:has(#'+control+')')
+                                value=field.locator('select option:not([value=""])').first.get_attribute('value')
+                                field.locator('.sk-trigger').click()
+                                field.locator('[data-sk-value="'+value+'"]').click()
+                                values.append((control,value))
+                                for key,expected in values:
+                                    expect(p.locator('#'+key)).to_have_value(expected)
+                                    assert p.locator('.sk-field-control:has(#'+key+') .sk-trigger').evaluate('e=>e.firstElementChild.textContent')==p.locator('#'+key+' option:checked').inner_text(),(engine,key,'stale selection label')
+                            for control,_ in reversed(values):
+                                field=p.locator('.sk-field-control:has(#'+control+')')
+                                field.locator('.sk-trigger').click()
+                                field.locator('[data-sk-value=""]').click()
+                                expect(p.locator('#'+control)).to_have_value('')
+                            assert p.locator('.calendar-slot').evaluate_all('(xs)=>xs.reduce((n,x)=>n+Number(x.dataset.count),0)')==p.evaluate('S.schedule.length')
                         if role in ('director','secretary') and id=='year':
                             section=p.locator('[data-action=workspace-section][data-id="Zestawienia klasyfikacji"]')
                             if section.count():section.click()
@@ -344,7 +361,7 @@ def run(engine, output, axe_path=None):
                     capture('gradebook-30x20-desktop')
                     p.evaluate('S=window.savedGradeProjection;render()')
                     route('messages')
-                    p.evaluate("""()=>{window.savedMessages=S.messages;const base=S.messages[0];S.messages=Array.from({length:1000},(_,i)=>({...base,id:'qa-msg-'+i,thread_id:'qa-thread-'+i,to:[S.me.id],from:S.contacts[0].id,title:'Rozmowa demonstracyjna '+i,body:'Treść testowa '+i,read_by:[],date:today()}));messageTab='inbox';messageSelected=null;viewFilters.messages='';render()}""")
+                    p.evaluate("""()=>{window.savedMessages=S.messages;const base=S.messages.find(m=>m.kind!=='announcement')||{};S.messages=Array.from({length:1000},(_,i)=>({...base,kind:'message',schoolwide:false,id:'qa-msg-'+i,thread_id:'qa-thread-'+i,to:[S.me.id],from:S.contacts[0].id,title:'Rozmowa demonstracyjna '+i,body:'Treść testowa '+i,read_by:[],date:today()}));messageTab='inbox';messageSelected=null;viewFilters.messages='';render()}""")
                     assert p.locator('.inbox-row').count()==1000
                     report['performance']['inbox_1000_ms']=measure(p)
                     p.locator('#message-filter').fill('Rozmowa demonstracyjna 999')

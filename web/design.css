@@ -589,3 +589,5 @@ dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow
 .announcement-full{font-size:1rem;line-height:1.6;overflow-wrap:anywhere}
 .inbox-list .inbox-tabs.tabs__list{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:540px){.announcement-card{grid-template-columns:36px minmax(0,1fr) 16px;gap:8px;padding:12px}.announcement-icon{width:36px;height:36px}.announcement-card>.ico{grid-column:3;grid-row:1}.announcement-card>.tag{grid-column:2;justify-self:start;grid-row:2}.announcement-copy{gap:4px}.announcement-copy>strong{font-size:1rem}.announcement-preview{font-size:.83rem}}
+
+@media(max-width:900px){.layout .mobile-nav{position:fixed;inset:auto 0 0 0}}
