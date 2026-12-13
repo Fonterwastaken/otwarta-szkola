@@ -44,7 +44,7 @@ a{color:var(--accent)}
 .layout .pagehead,.layout .dashboard .pagehead{margin-bottom:20px;align-items:end}
 .pagehead h1,.layout .dashboard .pagehead h1{font-size:clamp(1.8rem,3vw,2.65rem);font-weight:780;letter-spacing:-.065em;line-height:1.06}
 .pagehead p{font-size:.98rem;color:var(--sub);margin-top:7px}.pagehead .eyebrow{font-size:.73rem;font-weight:600;letter-spacing:.02em}
-.card,.selected-workspace>.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--surface-shadow);overflow:visible}
+.card,.selected-workspace>.card{display:block;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--surface-shadow);overflow:visible}.card.stack,.selected-workspace>.card.stack{display:grid;align-content:start}
 .card h2,.dash-panel-head h2{font-weight:700;letter-spacing:-.035em;font-size:1.12rem}
 .empty{border:1px dashed var(--line);border-radius:14px;background:var(--workspace);padding:14px;color:var(--sub)}
 /* Daily planner: one editorial focus surface and a separate actionable queue. */
@@ -74,7 +74,7 @@ a{color:var(--accent)}
 /* Class workspace: HeroUI tab appearance with preserved scroll, role and state semantics. */
 .class-workspace{background:var(--surface);border:1px solid var(--line);border-radius:19px;padding:14px;box-shadow:var(--surface-shadow)}
 .tabs.tabs__list{background:var(--sk-muted);border:0;border-radius:13px;padding:4px;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:thin}
-.tabs.tabs__list .tabs__tab{width:auto;min-width:max-content;min-height:40px;height:auto;border:0;border-radius:10px;padding:9px 13px;color:var(--sub);font-weight:580;white-space:nowrap;box-shadow:none;background:transparent;flex-shrink:0}
+.tabs.tabs__list .tabs__tab{width:auto;min-width:0;min-height:40px;height:auto;border:0;border-radius:10px;padding:9px 13px;color:var(--sub);font-weight:580;white-space:normal;overflow-wrap:anywhere;box-shadow:none;background:transparent;flex-shrink:0}
 .tabs.tabs__list .tabs__tab[data-selected=true]{background:var(--surface);color:var(--tone-indigo-ink);box-shadow:var(--surface-shadow);font-weight:700}
 .grade-matrix,.attendance-matrix{border-radius:14px}
 table th{background:var(--sk-muted);color:var(--sub);font-size:.78rem}table td,table th{border-color:var(--separator)}
@@ -99,6 +99,15 @@ table tbody tr:hover{background:var(--workspace)}
 .quick-tile:hover{background:var(--accentbg)}
 /* Modal surfaces respect existing native behavior and sticky actions. */
 dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:var(--overlay-shadow)}
+/* Explicit geometry for native top-layer dialogs. Preflight sets margin:0. */
+#modal[open]:not(.work-drawer):not(.search-palette):not(.lesson-workspace):not(.inline-workspace){position:fixed;inset:0;margin:auto;width:min(650px,calc(100vw - 32px));height:max-content;max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px);overflow:auto;padding:0;overscroll-behavior:contain}
+#modal[open].search-palette:not(.inline-workspace){position:fixed;inset:0;margin: min(12dvh,100px) auto auto;width:min(640px,calc(100vw - 24px));height:max-content;max-height:76dvh;overflow:auto;padding:0}
+#modal[open].work-drawer:not(.inline-workspace):not(.search-palette){position:fixed;inset:0 0 0 auto;margin:0;width:min(620px,100%);height:100dvh;max-height:100dvh;overflow:auto;overscroll-behavior:contain}
+#modal[open].lesson-workspace:not(.inline-workspace){position:fixed;inset:0 0 0 auto;margin:0}
+.lesson-host #modal[open].inline-workspace{position:relative;inset:auto;margin:0;max-width:none;overflow:auto}
+#modal[open] .modalbody{align-content:start;min-width:0}
+#modal[open] .modalfoot{flex-shrink:0;z-index:5}
+@media(max-width:900px){#modal[open].work-drawer:not(.inline-workspace):not(.search-palette):not(.lesson-workspace){inset:auto 0 0;margin:0;width:100%;height:auto;max-height:calc(100dvh - 12px);border-radius:22px 22px 0 0}#modal[open].search-palette:not(.inline-workspace){inset:0;margin:0;width:100%;height:100dvh;max-height:100dvh;border-radius:0}#modal[open].lesson-workspace:not(.inline-workspace){inset:0;width:100%;height:100dvh;max-height:100dvh;border-radius:0}#modal[open]:not(.work-drawer):not(.search-palette):not(.lesson-workspace):not(.inline-workspace){width:calc(100vw - 20px);max-width:calc(100vw - 20px)}#modal .modalfoot{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
 dialog::backdrop{background:#21162f66}
 dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow:var(--overlay-shadow)}
 .modalhead,.modalfoot{background:var(--surface);border-color:var(--line)}.modalhead h2{font-size:1.35rem;font-weight:730;letter-spacing:-.04em}
@@ -170,3 +179,149 @@ dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow
 .journal-week{background:var(--workspace);padding:10px 12px;border-radius:12px;border:1px solid var(--line)}
 .landing-public .lp-section{padding:12px}.landing-public .lp-lesson:last-child{border-bottom:0}
 @media(max-width:540px){.landing-public .landing-nav{padding-inline:16px}.landing-nav nav{gap:10px}.landing-public .lp-section{padding:8px}.landing-public .landing-intro>p:not(.landing-note){font-size:.98rem}}
+
+/* Composition contract: preserve HeroUI component styles, own layout explicitly.
+   Every standalone panel has natural block height; only a row/grid establishes flex sizing. */
+.card>.choice-shell,.card>.field,.modalbody>.choice-shell,.modalbody>.field{flex:none;min-height:0;max-width:none;width:100%;align-content:start;grid-auto-rows:max-content;gap:6px}
+.card>.choice-shell{width:min(100%,360px);margin-bottom:12px}
+.card>.field+.row,.card>.choice-shell+.row{margin-top:12px}
+.card>.choice-shell .sk-trigger,.modalbody>.choice-shell .sk-trigger{min-width:0}
+.card>p.small{margin:10px 0}
+.card>.empty{margin-top:8px;min-height:0;padding:16px 12px}
+.card .empty{color:var(--sub)}
+.card.stack{gap:12px}
+.class-workspace{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px}
+.class-context-pick{width:min(100%,390px);align-items:end}
+.class-context-pick>.field{flex:1 1 auto;min-width:0}
+.class-workspace .class-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;margin:0;overflow:visible;flex:none}
+.class-workspace .class-tabs .tabs__tab{min-width:0;width:100%;padding:8px 5px;font-size:.81rem;line-height:1.2;overflow-wrap:anywhere;text-wrap:pretty}
+.tabs.tabs__list:not(.class-tabs){display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;overflow:visible;gap:4px}
+.tabs.tabs__list:not(.class-tabs)>.tabs__tab{max-width:100%;flex:0 1 auto}
+.calendar-surface .lesson-list-mobile>.tabs.tabs__list,.calendar-agenda .lesson-list-mobile>.tabs.tabs__list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:3px}
+.lesson-list-mobile>.tabs.tabs__list>.tabs__tab{padding:7px 2px;min-height:48px;width:100%;font-size:.82rem;white-space:normal;overflow-wrap:normal}
+.lesson-list-mobile>.tabs.tabs__list>.tabs__tab[data-selected=true]{background:var(--accentbg);color:var(--tone-indigo-ink)}
+.calendar-nav{padding:3px;background:var(--surface);border:1px solid var(--line);border-radius:14px;max-width:100%;gap:2px}
+.calendar-nav>.btn.button{min-height:40px;box-shadow:none;padding-inline:9px}
+.calendar-nav>.btn.button:first-child,.calendar-nav>.btn.button:nth-child(3){min-width:38px;font-size:1.25rem}
+.calendar-scope{padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;gap:12px}
+.calendar-scope>.choice-shell{min-width:0;flex:none;max-width:none}
+.schedule{background:var(--surface);border-radius:16px}
+.schedule .day{font-weight:650;background:var(--surface)}
+.schedule .calendar-slot{background:var(--workspace)}
+.schedule .calendar-lanes .lesson{border-radius:8px}
+.calendar-agenda .lesson-row,.calendar-surface .lesson-list-mobile .lesson-row{border:1px solid var(--line);background:var(--surface);border-radius:13px;margin:6px 0;padding:3px 8px;min-width:0}
+.calendar-agenda .lesson-open,.calendar-surface .lesson-list-mobile .lesson-open{min-height:58px}
+.calendar-agenda .lesson-row-copy,.calendar-surface .lesson-list-mobile .lesson-row-copy{min-width:0}
+.dashboard .priority-work{margin-bottom:14px}
+.dashboard .priority-main .dash-next,.dashboard .priority-main>.priority-row{height:auto;min-height:110px}
+.dashboard .priority-main .dash-next .dash-action-icon,.dashboard .priority-main .priority-row .dash-action-icon{flex:0 0 42px;width:42px;height:42px}
+.dashboard .priority-main .dash-action-copy{min-width:0}
+.dashboard .dash-summary{border:0}
+.dashboard .dash-metrics{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.dashboard .dash-metric{min-height:90px}
+.dashboard .dash-panel{align-content:start;min-width:0}
+.dashboard .dash-panel .empty{min-height:0;padding:12px 8px}
+.dashboard .dash-panel-head{margin-bottom:6px}
+.dashboard .dash-panel .dash-action,.dashboard .dash-panel .dash-message{min-height:54px}
+.dashboard .family-stat{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px}
+.dashboard .family-stat .small{color:var(--sub);font-weight:600}
+.dashboard .family-stat strong{font-variant-numeric:tabular-nums}
+.dashboard .ops-columns{align-items:start}
+.dashboard .ops-columns>.dash-column{display:grid;gap:14px;min-width:0}
+.dashboard .ops-columns .dash-panel{width:100%}
+.dashboard .dash-summary{margin-top:14px;margin-bottom:0}
+.layout[data-page=messages] .inbox-layout{grid-template-columns:minmax(240px,340px) minmax(0,1fr);min-height:min(540px,65dvh);align-items:stretch}
+.inbox-list{border-radius:20px 0 0 20px;min-width:0}
+.inbox-list .inbox-tabs.tabs__list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-block:12px}
+.inbox-list .inbox-tabs .tabs__tab{font-size:.82rem;padding:7px 5px;line-height:1.25}
+.inbox-list .inbox-row{margin-block:4px;padding:8px;border-radius:12px}
+.inbox-list .message-open{min-height:64px;min-width:0}
+.inbox-detail{min-width:0}
+.inbox-detail>.empty{display:grid;place-items:center;min-height:200px;background:transparent;border:0}
+.inbox-detail #inline-reply{min-width:0}
+.inbox-detail .message-own{margin-left:clamp(0px,3vw,32px)}
+.inbox-detail .message-incoming{margin-right:clamp(0px,3vw,32px)}
+.layout[data-page=results] .subject-panel{padding:18px}
+.subject-panel-head{display:flex;align-items:flex-start;gap:12px}
+.subject-panel-head>div:first-child{min-width:0;flex:1}
+.subject-average{flex-shrink:0;max-width:44%;text-align:right}
+.subject-open{min-height:62px;padding:12px 2px}
+.subject-open .subject-grades{min-width:0;flex-wrap:wrap}
+.subject-open .subject-score{white-space:nowrap}
+.record-panel{padding:0;overflow:hidden}
+.record-panel .record-toolbar,.record-panel .record-filters{padding-inline:14px}
+.record-panel .record-filters{margin-block:10px}
+.record-panel .record-toolbar{border-color:var(--separator)}
+.record-panel .records-table td,.record-panel .records-table th{padding:10px 14px}
+.workspace-index{gap:6px}
+.workspace-index .btn{min-height:42px;border-radius:10px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.workspace-index .btn.active{background:var(--accentbg);color:var(--tone-indigo-ink);box-shadow:none}
+.layout[data-page=tools] .selected-workspace,.layout[data-page=year] .selected-workspace{min-width:0}
+.layout[data-page=year] .selected-workspace>.card>.choice-shell{margin-bottom:12px}
+.layout[data-page=year] .selected-workspace .row.wrap{gap:8px}
+.layout[data-page=settings] .quick-panel{padding:14px}
+.layout[data-page=settings] .quick-grid{gap:8px}
+.layout[data-page=settings] .quick-tile{min-height:56px;padding:10px;background:var(--workspace);border-radius:12px}
+.layout[data-page=settings] .quick-tile>.grow{min-width:0}
+.layout[data-page=settings] .demo-menu-footer{margin-top:12px}
+.layout[data-page=requests] .card,.layout[data-page=documents] .card,.layout[data-page=substitutions] .card,.layout[data-page=audit] .card{min-height:0}
+.layout[data-page=learning] .planner-calendar{gap:12px}
+.planner-calendar>section{background:var(--surface);border-radius:16px}
+.grade-panel .grade-toolbar{align-items:end}
+.grade-panel .grade-toolbar>.field{min-width:0}
+.grade-panel .grade-toolbar .choice-shell{max-width:360px}
+.grade-panel .grade-mobile-roster .priority-row{background:var(--surface);padding:10px 4px;gap:8px}
+.grade-panel .grade-mobile-roster .priority-row strong{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.grade-panel .grade-mobile-roster .priority-row>strong{white-space:nowrap}
+.grade-panel .column-mobile-review{min-width:0}
+.grade-panel .column-sequence .sequence-picks .btn{min-height:62px}
+.grade-matrix .column-entry{width:clamp(56px,6vw,90px)}
+.sk-pop{z-index:40;border-radius:14px;box-shadow:var(--overlay-shadow);background:var(--surface);border:1px solid var(--line);padding:6px}
+.sk-options button,.sk-cal-grid button,.sk-cal-quick button{min-height:40px}
+.sk-query{background:var(--field-background);border-color:var(--field-border);border-radius:10px}
+.sk-cal-grid button[aria-pressed=true]{color:var(--accent-foreground)}
+.sk-multi-foot{background:var(--surface)}
+.sk-pop .sk-options button[aria-pressed=true]{background:var(--accentbg);color:var(--tone-indigo-ink)}
+@media(min-width:1120px){
+ .dashboard .ops-columns{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+ .dashboard .ops-columns>.dash-column{grid-column:2}
+ .dashboard .ops-columns>.dash-panel:first-child{min-height:180px}
+ .dashboard .family-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .layout[data-page=learning] .main,.layout[data-page=results] .main,.layout[data-page=requests] .main,.layout[data-page=documents] .main,.layout[data-page=settings] .main{max-width:1190px}
+}
+@media(max-width:900px){
+ .layout[data-page=messages] .inbox-layout{display:block;min-height:0;border:0;background:transparent;box-shadow:none}
+ .layout[data-page=messages] .inbox-layout:not(.has-message) .inbox-list{display:block;background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:12px}
+ .layout[data-page=messages] .inbox-layout:not(.has-message) .inbox-detail{display:none}
+ .layout[data-page=messages] .inbox-layout.has-message .inbox-list{display:none}
+ .layout[data-page=messages] .inbox-layout.has-message .inbox-detail{display:block;border:1px solid var(--line);background:var(--surface);border-radius:17px;padding:12px}
+ .inbox-detail .message-own,.inbox-detail .message-incoming{margin-inline:0}
+ .class-workspace .class-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .class-workspace .class-tabs .tabs__tab{min-height:44px;font-size:.8rem;padding:6px 4px}
+ .calendar-scope{padding:10px;gap:8px}
+ .calendar-nav>.btn.button{min-height:44px}
+ .calendar-nav>.btn.button:first-child,.calendar-nav>.btn.button:nth-child(3){min-width:44px}
+ .dashboard .dash-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard .dash-metric{min-height:82px;padding:10px}
+ .dashboard .ops-columns>.dash-column{gap:12px}
+ .dashboard .ops-columns{gap:12px}
+ .dashboard .priority-main .dash-next,.dashboard .priority-main>.priority-row{min-height:96px}
+ .layout[data-page=results] .subject-panel{padding:12px}
+ .subject-panel-head{gap:8px}
+ .subject-average{max-width:45%;padding:9px 10px}
+ .subject-open{min-height:58px}
+ .record-panel .record-toolbar,.record-panel .record-filters{padding-inline:10px}
+ .record-panel .records-table td,.record-panel .records-table th{padding:8px 10px}
+ .workspace-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace-index>.btn{justify-content:flex-start;min-height:44px;padding:8px 9px}
+ .layout[data-page=learning] .planner-calendar{grid-template-columns:minmax(0,1fr)}
+ .layout[data-page=settings] .quick-panel{padding:10px}
+ .layout[data-page=settings] .quick-grid{grid-template-columns:minmax(0,1fr)}
+ .layout[data-page=settings] .quick-tile{min-height:52px}
+ .grade-panel .grade-toolbar .choice-shell{width:100%;max-width:none}
+ .card>.choice-shell{width:100%}
+}
+@media(max-width:380px){.subject-panel-head{display:grid;grid-template-columns:minmax(0,1fr)}.subject-average{max-width:none;text-align:left}.calendar-nav>.btn.button{padding-inline:7px}.dashboard .priority-main .dash-next .dash-action-icon,.dashboard .priority-main .priority-row .dash-action-icon{flex-basis:34px;width:34px;height:34px}.workspace-index>.btn{font-size:.82rem}}
+
+/* Use the two operational columns without a large hole under an empty request queue. */
+@media(min-width:1120px){.dashboard .ops-columns{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"requests organization" "messages organization";grid-template-rows:auto auto;align-content:start;align-items:start}.dashboard .ops-columns>.dash-panel:first-child{grid-area:requests;min-height:0}.dashboard .ops-columns>.dash-column{display:contents}.dashboard .ops-columns>.dash-column>.dash-panel:first-child{grid-area:organization}.dashboard .ops-columns>.dash-column>.dash-panel:last-child{grid-area:messages}.dashboard .ops-columns .dash-panel{align-self:start}}

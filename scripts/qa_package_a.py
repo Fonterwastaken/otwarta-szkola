@@ -88,7 +88,27 @@ def run(engine, output, axe_path=None):
                             assert all(n['h']>=44 and n['w']>=44 and n['left']>=-1 and n['right']<=width+1 for n in state['nav']), (label,width,state)
                             overflowing=p.locator('.mobile-nav button').evaluate_all("""buttons=>buttons.flatMap(b=>{const bounds=b.getBoundingClientRect();return [...b.querySelectorAll('.nav-long,.nav-short')].filter(s=>getComputedStyle(s).display!=='none').flatMap(s=>{const range=document.createRange();range.selectNodeContents(s);return [...range.getClientRects()].some(r=>r.left<bounds.left-1||r.right>bounds.right+1)?[s.textContent]:[]})})""")
                             assert not overflowing, (engine,label,width,'navigation text overflow',overflowing)
+                        # Catch cross-library flex-basis explosions and clipped labels that horizontal reflow misses.
+                        bad_fields=p.locator('.card>.choice-shell,.card>.field').evaluate_all("""xs=>xs.filter(e=>e.getClientRects().length&&e.querySelector('.sk-trigger')).flatMap(e=>{const r=e.getBoundingClientRect(),b=e.querySelector('.sk-trigger').getBoundingClientRect();return b.top-r.top>90?[{label:e.innerText.slice(0,80),gap:b.top-r.top}]:[]})""")
+                        assert not bad_fields,(engine,label,width,'field layout',bad_fields)
                         report['views'].append({'route':label,'width':width,'scroll':state['scroll']})
+                def dialog_geometry(label,kind):
+                    for width,height in ((1440,900),(1024,768),(900,844),(390,844),(320,640)):
+                        p.set_viewport_size({'width':width,'height':height})
+                        expect(p.locator('#modal')).to_be_visible()
+                        rect=p.locator('#modal').bounding_box()
+                        vx,vy,vw,vh=p.evaluate("""()=>{const probe=document.createElement('div');probe.style.cssText='position:fixed;inset:0;visibility:hidden;pointer-events:none;margin:0;padding:0;border:0;';document.body.append(probe);const r=probe.getBoundingClientRect();const result=[r.left,r.top,r.width,r.height];probe.remove();return result}""")
+                        assert rect and rect['width']>0 and rect['height']>0,(label,width,rect)
+                        assert rect['x']>=vx-2 and rect['y']>=vy-2 and rect['x']+rect['width']<=vx+vw+2 and rect['y']+rect['height']<=vy+vh+2,(engine,label,width,rect)
+                        if kind=='center':
+                            assert abs(rect['x']+rect['width']/2-(vx+vw/2))<=2 and abs(rect['y']+rect['height']/2-(vy+vh/2))<=2,(engine,label,width,'not centered',rect)
+                        elif kind=='drawer':
+                            if width>900: assert abs(rect['x']+rect['width']-(vx+vw))<=2 and abs(rect['y']-vy)<=2,(engine,label,width,'drawer',rect,(vx,vy,vw,vh))
+                            else: assert abs(rect['x']-vx)<=2 and abs(rect['y']+rect['height']-(vy+vh))<=2,(label,width,'bottom sheet',rect)
+                        elif kind=='search':
+                            assert abs(rect['x']+rect['width']/2-(vx+vw/2))<=2,(engine,label,width,'search',rect,(vx,vy,vw,vh))
+                        capture(label+'-'+str(width))
+                    p.set_viewport_size({'width':1440,'height':900})
                 reflow('landing')
                 for width in WIDTHS:
                     p.set_viewport_size({'width':width,'height':900})
@@ -110,6 +130,7 @@ def run(engine, output, axe_path=None):
                 p.locator('.sidebar-search').focus()
                 p.keyboard.press('Enter')
                 expect(p.locator('#search')).to_be_focused()
+                dialog_geometry('search-palette','search')
                 p.keyboard.press('Escape')
                 expect(p.locator('dialog')).to_be_hidden()
                 expect(p.locator('.sidebar-search')).to_be_focused()
@@ -212,14 +233,30 @@ def run(engine, output, axe_path=None):
                 switch('teacher')
                 route('messages')
                 p.locator('[data-action=new-message]').click()
+                dialog_geometry('compose-message','drawer')
                 trigger=p.locator('.sk-field-control:has([name=to]) .sk-trigger')
                 trigger.focus()
                 p.keyboard.press('Enter')
                 expect(p.locator('.sk-pop:visible')).to_be_visible()
+                for width,height in ((1440,900),(390,844),(320,640)):
+                    p.set_viewport_size({'width':width,'height':height})
+                    p.evaluate("()=>positionFieldMenu(document.querySelector('.sk-trigger[aria-expanded=true]').closest('.sk-field-control'))")
+                    bounds=p.locator('.sk-pop:visible').bounding_box()
+                    anchor=trigger.bounding_box()
+                    vw,vh=p.evaluate('()=>[document.documentElement.clientWidth,document.documentElement.clientHeight]')
+                    assert bounds and anchor and bounds['x']>=-1 and bounds['y']>=-1 and bounds['x']+bounds['width']<=vw+1 and bounds['y']+bounds['height']<=vh+1,(engine,'popover bounds',width,bounds)
+                    assert abs(bounds['x']-anchor['x'])<=max(12,bounds['width']-anchor['width']+12),(engine,'popover anchor',width,bounds,anchor)
+                    capture('recipient-popover-'+str(width))
+                p.set_viewport_size({'width':1440,'height':900})
                 p.keyboard.press('Escape')
                 expect(p.locator('.sk-pop:visible')).to_have_count(0)
                 expect(trigger).to_be_focused()
                 audit('teacher-compose')
+                p.keyboard.press('Escape')
+                expect(p.locator('dialog')).to_be_hidden()
+                # A non-drawer native dialog must center independently of the original browser stylesheet.
+                p.evaluate("()=>dialog('Test położenia', '<p>Treść testowa</p>', null)")
+                dialog_geometry('centered-dialog','center')
                 p.keyboard.press('Escape')
                 expect(p.locator('dialog')).to_be_hidden()
                 if engine=='chromium':
