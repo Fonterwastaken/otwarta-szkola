@@ -382,3 +382,58 @@ html{scrollbar-gutter:stable}
 .substitution-choice small{color:var(--sub);margin-top:3px}
 .modalbody details .pre{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:900px){.lesson-host .modalfoot{flex-wrap:wrap;gap:6px}.lesson-host .lesson-next-save{flex:1 1 auto;min-height:44px}.lesson-host .modalfoot .btn.primary{flex:1 1 auto}.absence-teachers,.substitution-review{max-height:min(42dvh,440px)}}
+
+/* Public product entry. The primary action opens the actual app, not an explainer. */
+.landing-public{background:var(--surface);color:var(--ink)}
+.landing-public .landing-nav{max-width:1220px;padding:20px 32px;border-bottom:1px solid var(--line)}
+.landing-nav .brand{color:var(--ink);font-size:1.55rem;font-weight:760;letter-spacing:-.05em}
+.landing-nav nav{display:flex;align-items:center;gap:22px}
+.landing-page{max-width:1220px;margin:auto;padding:0 32px 48px;min-width:0}
+.landing-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:center;gap:clamp(28px,5vw,72px);padding:56px 0 52px}
+.landing-public .landing-intro{padding:0}
+.landing-public .landing-intro h1{font-size:clamp(2.6rem,4.6vw,4.25rem);letter-spacing:-.06em;line-height:1.08;margin:0 0 20px;max-width:570px}
+.landing-public .landing-intro>p:not(.landing-note){font-size:1.1rem;line-height:1.6;margin:0 0 24px}
+.landing-cta{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.landing-cta .landing-primary{min-height:56px;padding:14px 23px;font-size:1.04rem;gap:14px;font-weight:650}
+.landing-secondary{color:var(--ink);font-weight:550;font-size:.93rem;text-decoration:underline;text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center}
+.landing-note,.landing-public .landing-intro>.landing-note{font-size:.82rem;color:var(--sub);line-height:1.5;margin:12px 0 0}
+.landing-product{display:grid;grid-template-columns:124px minmax(0,1fr);min-width:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);box-shadow:0 16px 40px #17203312;text-align:left}
+.lp-sidebar{padding:16px 9px;background:var(--workspace);border-right:1px solid var(--line)}
+.lp-brand{font-weight:750;letter-spacing:-.05em;font-size:1.05rem;display:flex;align-items:center;gap:5px;margin:0 0 22px 4px}
+.lp-brand img{width:24px;height:24px}
+.lp-nav{display:flex;align-items:center;gap:7px;padding:10px 6px;font-size:.76rem;color:var(--sub);border-radius:5px;font-weight:550}
+.lp-nav .ico{width:15px;height:15px;flex-shrink:0}
+.lp-nav.selected{background:var(--accentbg);color:var(--accent)}
+.lp-main{min-width:0}
+.lp-top{padding:12px 16px;min-height:46px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem;color:var(--sub)}
+.lp-example{font-size:.7rem;white-space:nowrap}
+.lp-content{padding:18px 16px 20px}
+.lp-content h2{font-size:1.32rem;line-height:1.2;letter-spacing:-.035em;margin:0 0 4px}
+.lp-content>p{font-size:.8rem;color:var(--sub);margin:0 0 16px}
+.lp-next{display:flex;align-items:center;gap:11px;background:var(--accentbg);border-radius:8px;padding:12px;min-width:0}
+.lp-next-icon{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;color:var(--accent)}
+.lp-next strong,.lp-next small{display:block}
+.lp-next small{font-size:.75rem;color:var(--sub)}
+.lp-next strong{font-size:.92rem;margin:3px 0}
+.lp-section{margin-top:20px;font-size:.85rem}
+.lp-lesson{display:grid;grid-template-columns:40px 3px minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.lp-lesson>span,.lp-lesson>small{font-size:.74rem;color:var(--sub)}
+.lp-lesson>i{height:25px;background:var(--accent);border-radius:2px;opacity:.65}
+.lp-lesson>strong{font-size:.8rem;font-weight:550}
+.lp-grade{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:7px;padding:11px;margin-top:17px;font-size:.75rem;color:var(--sub)}
+.lp-grade strong{color:var(--ink);font-size:.8rem}
+.lp-grade b{display:grid;place-items:center;width:30px;height:30px;background:var(--greenbg);color:var(--green);border-radius:6px;font-size:1rem}
+.landing-public .role-panel{max-width:none;padding:26px;margin:0;gap:18px;scroll-margin-top:16px}
+.landing-role-head h2{font-size:1.5rem;margin:0 0 5px}
+.landing-role-head p{color:var(--sub);font-size:.93rem}
+.landing-public .role-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.landing-public .role-choice{min-height:72px}
+.landing-benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;padding:40px 0 0}
+.landing-benefits article{min-width:0}
+.landing-benefits article>.ico{color:var(--accent);width:24px;height:24px;margin-bottom:10px}
+.landing-benefits h3{margin:0 0 6px;font-size:1.08rem;letter-spacing:-.02em}
+.landing-benefits p{margin:0;color:var(--sub);font-size:.93rem;line-height:1.5}
+.landing-auth .landing-page{max-width:480px;padding-top:36px}
+.landing-auth .role-panel h1{font-size:1.65rem;letter-spacing:-.035em}
+@media(max-width:900px){.landing-public .landing-nav{padding:16px 20px}.landing-page{padding:0 20px 32px}.landing-hero{grid-template-columns:1fr;gap:28px;padding:34px 0}.landing-public .landing-intro h1{font-size:clamp(2.5rem,7vw,3.8rem)}.landing-product{max-width:640px}.landing-public .role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.landing-benefits{gap:20px}.landing-footer{max-width:1220px}}
+@media(max-width:540px){.landing-public .landing-nav{padding:12px 16px}.landing-nav nav{gap:12px}.landing-nav nav a{font-size:.78rem}.landing-nav .brand{font-size:1.3rem}.landing-page{padding:0 16px 24px}.landing-hero{padding:24px 0 28px;gap:24px}.landing-public .landing-intro h1{font-size:clamp(2.25rem,8.5vw,3.1rem);margin-bottom:12px}.landing-public .landing-intro>p:not(.landing-note){font-size:1rem;margin-bottom:18px}.landing-cta{gap:6px;align-items:stretch;flex-direction:column}.landing-cta .landing-primary{width:100%;justify-content:center}.landing-secondary{justify-content:center}.landing-note,.landing-public .landing-intro>.landing-note{text-align:center;margin-top:6px}.landing-product{grid-template-columns:minmax(0,1fr)}.lp-sidebar{display:none}.lp-content{padding:14px}.landing-public .role-panel{padding:16px;gap:12px}.landing-public .role-grid{grid-template-columns:1fr}.landing-public .role-choice{min-height:62px}.landing-benefits{grid-template-columns:1fr;gap:20px;padding-top:28px}.landing-benefits article>.ico{margin-bottom:4px}.lp-lesson{grid-template-columns:38px 3px minmax(0,1fr) auto;gap:6px}}
