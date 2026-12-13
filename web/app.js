@@ -219,7 +219,7 @@ function planPage(){let pl=getPlan();if(currentRole()==='director')pl=pl.filter(
 
 /* App-styled field controls. Native values remain the source of form validity and draft serialization. */
 let controlId=0;
-function positionFieldMenu(w){const b=w.querySelector('.sk-trigger'),p=w.querySelector('.sk-pop');if(!b||!p||p.hidden)return;const r=b.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight,gap=6,edge=8;const below=vh-r.bottom-gap-edge,above=r.top-gap-edge,up=below<Math.min(p.scrollHeight,320)&&above>below;const width=Math.min(vw-2*edge,Math.max(r.width,p.querySelector('.sk-cal-grid')?300:190));const height=Math.max(0,Math.min(350,up?above:below));Object.assign(p.style,{position:'fixed',width:width+'px',minWidth:'0',maxHeight:height+'px',left:Math.max(edge,Math.min(r.left,vw-width-edge))+'px',right:'auto',top:up?'auto':Math.max(edge,r.bottom+gap)+'px',bottom:up?Math.max(edge,vh-r.top+gap)+'px':'auto',margin:'0'});}
+function positionFieldMenu(w){const b=w.querySelector('.sk-trigger'),p=w.querySelector('.sk-pop');if(!b||!p||p.hidden)return;const r=b.getBoundingClientRect(),v=window.visualViewport,vx=v?.offsetLeft||0,vy=v?.offsetTop||0,vw=Math.min(v?.width||document.documentElement.clientWidth,document.documentElement.clientWidth),vh=Math.min(v?.height||window.innerHeight,window.innerHeight),gap=6,edge=8;const left=vx+edge,right=vx+vw-edge,top=vy+edge,end=vy+vh-edge,below=Math.max(0,end-Math.max(top,r.bottom+gap)),above=Math.max(0,Math.min(end,r.top-gap)-top),up=below<Math.min(p.scrollHeight,320)&&above>below;const width=Math.max(0,Math.min(right-left,Math.max(r.width,p.querySelector('.sk-cal-grid')?300:190))),height=Math.max(0,Math.min(350,up?above:below));if(height<24){p.hidden=true;b.setAttribute('aria-expanded','false');return}Object.assign(p.style,{position:'fixed',width:width+'px',minWidth:'0',maxHeight:height+'px',left:Math.max(left,Math.min(r.left,right-width))+'px',right:'auto',top:up?'auto':Math.max(top,r.bottom+gap)+'px',bottom:up?Math.max(0,window.innerHeight-Math.min(end,r.top-gap))+'px':'auto',margin:'0'});}
 function closeFieldMenus(except=null,restore=false){if(!document.querySelectorAll)return;document.querySelectorAll('.sk-field-control').forEach(w=>{if(w===except)return;const b=w.querySelector('.sk-trigger'),p=w.querySelector('.sk-pop');if(p&&!p.hidden){p.hidden=true;b.setAttribute('aria-expanded','false');if(restore)b.focus()}})}
 function localDate(d){return d.toLocaleDateString('sv-SE')}
 function enhanceFields(root){
@@ -251,7 +251,7 @@ function enhanceFields(root){
  });
 }
 document.addEventListener('click',e=>{if(!e.target.closest('.sk-field-control'))closeFieldMenus()});
-window.addEventListener('resize',()=>document.querySelectorAll('.sk-field-control').forEach(positionFieldMenu));
+const repositionMenus=()=>document.querySelectorAll('.sk-field-control').forEach(positionFieldMenu);window.addEventListener('resize',repositionMenus);window.visualViewport?.addEventListener('resize',repositionMenus);window.visualViewport?.addEventListener('scroll',repositionMenus);
 document.addEventListener('scroll',e=>{if(e.target.closest?.('.sk-pop'))return;document.querySelectorAll('.sk-field-control').forEach(positionFieldMenu)},true);
 
 function choiceControl(id,label,items,value){return '<label class="field choice-shell">'+esc(label)+'<select id="'+esc(id)+'" '+(['grade-sort','people-status'].includes(id)?'data-segmented':'')+'>'+opt(items,value)+'</select></label>'}
