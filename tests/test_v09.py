@@ -22,7 +22,7 @@ class ReleaseHTTP(unittest.TestCase):
     def test_entire_school_year_via_http(self):
         director=self.login('director');reqs=director['requirements'];teachers={x['teacher_id']:x['id'] for x in self.app.store.get()['users'] if x['role']=='teacher'}
         # Import via actual staged flow, then publish an independently validated plan.
-        self.login('secretary');trial=self.cmd('preview_import',{'csv':'name,group_id\nUczeń testowy,2A'})['result'];self.assertEqual(trial['errors'],[]);self.cmd('commit_import',{'id':trial['id']});self.assertEqual(len(self.state()['students']),9)
+        initial=len(self.login('secretary')['students']);self.assertEqual(initial,24);trial=self.cmd('preview_import',{'csv':'name,group_id\nUczeń testowy,2A'})['result'];self.assertEqual(trial['errors'],[]);self.cmd('commit_import',{'id':trial['id']});self.assertEqual(len(self.state()['students']),initial+1);self.assertEqual(sum(p['name']=='Uczeń testowy' and p['class_id']=='2A' for p in self.state()['students']),1)
         director=self.login('director');newplan=self.cmd('generate_schedule')['result'];self.assertEqual(newplan['status'],'feasible');self.cmd('publish_schedule',{'revision':director['revision'],'lessons':newplan['lessons']})
         # Teacher writes grade; receipt replay does not duplicate it.
         teacher=self.login('teacher');d={'student_id':'s1','subject_id':'math','value':6,'weight':1,'title':'E2E ocena','published':True};self.cmd('save_grade',d,request_id='e2e-grade-v09');self.cmd('save_grade',d,request_id='e2e-grade-v09');self.assertEqual(sum(g['title']=='E2E ocena' for g in self.state()['grades']),1)
@@ -39,6 +39,8 @@ class ReleaseHTTP(unittest.TestCase):
             self.login(teachers[q['teacher_id']]);self.cmd('classification_batch',{'revision':self.state()['revision'],'subject_id':q['subject_id'],'term':'annual','rows':[{'student_id':sid,'value':4,'published':True} for sid in q['student_ids']]})
         director=self.login('director');students=director['students']
         for st in students:self.cmd('conduct_grade',{'student_id':st['id'],'term':'annual','value':'Dobre','published':True})
+        director=self.state();pending=[q for q in director['requests'] if q['status']=='Oczekuje'];self.assertGreaterEqual(len(pending),2)
+        for q in pending:self.cmd('decide_request',{'id':q['id'],'status':'Zaakceptowany'})
         director=self.state();self.assertTrue(director['year_readiness']['ready'],director['year_readiness']);self.assertFalse(self.cmd('export_xml')['result']['official']);self.cmd('year_close',{'revision':director['revision'],'confirm':director['school']['year'],'decisions':[{'student_id':st['id'],'status':'graduated' if st['class_id']=='4B' else 'promoted','target_group':'3A'} for st in students]});arc=self.state()['archives'][-1];n=self.cmd('next_year_preview')['result'];self.cmd('next_year_start',{'revision':n['revision'],'confirm':n['year']});self.assertEqual(self.state()['school']['year'],n['year']);self.assertEqual(self.state()['grades'],[])
         self.login('student');hist=self.cmd('historical_results',{'id':arc['id'],'student_id':'s1'})['result'];self.assertTrue(any(g['title']=='E2E ocena' for g in hist['grades']));self.cmd('historical_results',{'id':arc['id'],'student_id':'s2'},expected=400)
         admin=self.login('admin');self.assertEqual(admin['grades'],[]);self.assertEqual(admin['lessons'],[]);self.cmd('export_xml',expected=400)
