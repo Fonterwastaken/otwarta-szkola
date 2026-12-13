@@ -1,0 +1,9 @@
+/* Compile exact upstream recipes without a second Preflight/reset. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "../vendor/boardui/styles/theme.css";
+@import "../vendor/boardui/styles/typography.css";
+@import "tailwindcss/utilities.css" layer(utilities);
+@source "../vendor/boardui/components";
+@source "../frontend";
+@custom-variant dark (&:where(html[data-theme=dark],html[data-theme=dark] *));

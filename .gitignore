@@ -14,3 +14,6 @@ playwright-report/
 men-schemas/
 .env.*
 !.env.example
+
+node_modules/
+frontend/.build/

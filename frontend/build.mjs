@@ -1,0 +1,12 @@
+import {build} from "esbuild";
+import {resolve} from "node:path";
+import {mkdirSync,rmSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+mkdirSync("web",{recursive:true});
+const common={bundle:true,jsx:"automatic",alias:{"@":resolve("vendor/boardui")},logLevel:"info"};
+await build({...common,entryPoints:["frontend/boardui.tsx"],outfile:"web/boardui-react.js",platform:"browser",format:"iife",minify:true,target:["es2022"],define:{"process.env.NODE_ENV":JSON.stringify("production")},legalComments:"inline"});
+mkdirSync("frontend/.build",{recursive:true});
+await build({...common,entryPoints:["frontend/recipes.tsx"],outfile:"frontend/.build/recipes.cjs",platform:"node",format:"cjs",packages:"external",target:["node22"]});
+const result=spawnSync(process.execPath,["frontend/.build/recipes.cjs"],{stdio:"inherit"});
+if(result.status!==0)throw new Error("BoardUI component rendering failed");
+rmSync("frontend/.build",{recursive:true,force:true});
