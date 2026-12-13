@@ -13,6 +13,7 @@ import tempfile
 import threading
 from pathlib import Path
 from statistics import median
+from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -27,7 +28,7 @@ GATE_RULES = {'button-name', 'document-title', 'html-has-lang', 'label',
 
 def run(engine, output, axe_path=None):
     report = {'engine': engine, 'synthetic_only': True, 'reflow_note': '320 CSS px is a narrow viewport proxy, not a physical 200% browser zoom or screen reader test', 'views': [],
-              'accessibility': [], 'performance': {}, 'errors': []}
+              'accessibility': [], 'performance': {}, 'journeys': [], 'errors': []}
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         app = App(('127.0.0.1', 0), str(Path(tmp) / 'qa.sqlite'), public_demo=True)
@@ -167,8 +168,10 @@ def run(engine, output, axe_path=None):
                     if role in ('teacher','student','parent'):
                         p.set_viewport_size({'width':390,'height':844})
                         expected=p.evaluate("""()=>{const r=currentRole(),now=today(),rows=getPlan().filter(l=>l.date===now&&!l.cancelled&&(r!=='teacher'||l.teacher_id===S.me.teacher_id));return rows.length?now:(S.next_school_day_lessons||[]).filter(l=>!l.cancelled&&(r==='teacher'||l.student_ids.includes(person()?.id))).map(l=>l.date).sort()[0]||null}""")
+                        started=perf_counter()
                         p.locator('.mobile-nav [data-id=plan]').click();expect(p.locator('.layout')).to_have_attribute('data-page','plan')
                         if expected:assert p.evaluate('weekDate(day)')==expected,(role,expected,p.evaluate('weekDate(day)'))
+                        report['journeys'].append({'role':role,'task':'open relevant school day from home','scripted_clicks':1,'elapsed_ms':round((perf_counter()-started)*1000,1),'success':True,'synthetic':True,'expected_date':expected})
                         p.locator('.mobile-nav [data-id=today]').click();expect(p.locator('.dashboard')).to_be_visible()
                     p.set_viewport_size({'width':390,'height':844})
                     capture(role+'-mobile')
