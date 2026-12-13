@@ -78,6 +78,19 @@ def run(engine, output, axe_path=None):
                         expect(p.locator('.sidebar [data-id=journal]')).to_have_attribute('aria-current','page')
                         expect(p.locator('.class-workspace')).to_be_visible()
                     expect(p.locator('h1')).to_be_visible()
+                def choose_context(control,value):
+                    field=p.locator('.sk-field-control:has(#'+control+')')
+                    trigger=field.locator('.sk-trigger')
+                    expect(trigger).to_be_visible()
+                    label=field.locator('#'+control+' option').evaluate_all('(xs,v)=>xs.find(o=>o.value===v).textContent',value)
+                    trigger.click()
+                    if field.locator('[data-boardui-react-root=Select]').count():
+                        menu=p.locator('.bui-field-popover')
+                        expect(menu).to_be_visible()
+                        menu.get_by_role('option',name=label,exact=True).click()
+                    else:
+                        field.locator('[data-sk-value="'+value+'"]').click()
+                    expect(p.locator('#'+control)).to_have_value(value)
                 shell_geometry={}
                 def reflow(label):
                     report['last_scenario']=label
@@ -171,18 +184,33 @@ def run(engine, output, axe_path=None):
                             for control in ('group','calendar-teacher','calendar-room'):
                                 field=p.locator('.sk-field-control:has(#'+control+')')
                                 value=field.locator('select option:not([value=""])').first.get_attribute('value')
-                                field.locator('.sk-trigger').click()
-                                field.locator('[data-sk-value="'+value+'"]').click()
+                                choose_context(control,value)
                                 values.append((control,value))
                                 for key,expected in values:
                                     expect(p.locator('#'+key)).to_have_value(expected)
-                                    assert p.locator('.sk-field-control:has(#'+key+') .sk-trigger').evaluate('e=>e.firstElementChild.textContent')==p.locator('#'+key+' option:checked').inner_text(),(engine,key,'stale selection label')
+                                    expect(p.locator('.sk-field-control:has(#'+key+') .sk-trigger')).to_contain_text(p.locator('#'+key+' option:checked').inner_text())
                             for control,_ in reversed(values):
                                 field=p.locator('.sk-field-control:has(#'+control+')')
-                                field.locator('.sk-trigger').click()
-                                field.locator('[data-sk-value=""]').click()
+                                choose_context(control,'')
                                 expect(p.locator('#'+control)).to_have_value('')
                             assert p.locator('.calendar-slot').evaluate_all('(xs)=>xs.reduce((n,x)=>n+Number(x.dataset.count),0)')==p.evaluate('S.schedule.length')
+                            # Short context selects must be actual upstream components; long lists keep search.
+                            for key in ('group','calendar-teacher','calendar-room'):
+                                native=p.locator('#'+key)
+                                count=native.locator('option').count()
+                                field=p.locator('.sk-field-control:has(#'+key+')')
+                                if 0<count<=8:
+                                    trigger=field.locator('[data-boardui-react-root=Select] .bui-field-trigger')
+                                    expect(trigger).to_be_visible()
+                                    for width,height in ((1440,900),(390,844),(320,640)):
+                                        p.set_viewport_size({'width':width,'height':height})
+                                        trigger.click()
+                                        menu=p.locator('.bui-field-popover')
+                                        expect(menu).to_be_visible()
+                                        assert menu.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1}"),(engine,key,width,'BoardUI filter popover clipped')
+                                        p.keyboard.press('Escape')
+                                        expect(menu).to_be_hidden()
+                                    p.set_viewport_size({'width':1440,'height':900})
                         if role in ('director','secretary') and id=='year':
                             section=p.locator('[data-action=workspace-section][data-id="Zestawienia klasyfikacji"]')
                             if section.count():section.click()

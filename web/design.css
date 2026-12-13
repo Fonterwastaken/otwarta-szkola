@@ -841,3 +841,17 @@ input[type=checkbox],input[type=radio],progress{accent-color:var(--color-accent-
 .bui-role-popover [role=option]{min-height:40px;display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;font-size:.875rem;overflow-wrap:anywhere;cursor:pointer}
 .bui-role-popover [role=option][data-focused],.bui-role-popover [role=option][aria-selected=true]{background:var(--color-dropdown-item-hover-background)}
 @media(max-width:900px){.topbar .bui-role-host .bui-role-trigger{padding-inline:7px;font-size:.76rem}.bui-role-popover [role=option]{min-height:44px}}
+
+/* BoardUI Select for compact route filters: reserve geometry before React mounts. */
+.bui-field-control,.bui-field-host,.bui-field-select{width:100%;min-width:0}
+.bui-field-host{min-height:44px}
+.bui-field-control .bui-field-trigger{width:100%;height:44px;min-height:44px;min-width:0;padding:8px 10px;gap:6px;border-radius:var(--radius-2lg);font-size:.875rem;line-height:1.35;text-align:start;border:1px solid var(--color-border-button-default);background:var(--color-background-primary-default);color:var(--ink);box-shadow:var(--shadow-xs)}
+.bui-field-control .bui-field-trigger:hover{border-color:var(--color-border-button-hover);background:var(--color-background-primary-hover)}
+.bui-field-control .bui-field-trigger[aria-expanded=true]{border-color:var(--color-border-button-active)}
+.bui-field-control .bui-field-trigger:disabled{background:var(--color-background-primary-disabled);color:var(--color-text-tertiary);box-shadow:none}
+.bui-field-value{display:block;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bui-field-popover{z-index:110!important;max-width:calc(100vw - 24px);background:var(--color-background-primary-default);border:1px solid var(--color-border-button-default);border-radius:14px;box-shadow:var(--shadow-dropdown);padding:4px;color:var(--ink)}
+.bui-field-popover [role=option]{min-height:40px;padding:8px;border-radius:10px;font-size:.875rem;line-height:1.35;overflow-wrap:anywhere;white-space:normal;cursor:pointer}
+.bui-field-popover [role=option][data-focused],.bui-field-popover [role=option][aria-selected=true]{background:var(--color-dropdown-item-hover-background)}
+@media(max-width:900px){.bui-field-popover [role=option]{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.bui-field-trigger,.bui-field-trigger *,.bui-field-popover{transition:none!important;animation:none!important}}
