@@ -259,7 +259,7 @@ html{scrollbar-gutter:stable}
 @media(max-width:900px){
  html[data-large=true] .mobile-nav .nav-long{display:none}
  html[data-large=true] .mobile-nav .nav-short{display:inline}
- .mobile-nav button span{overflow-wrap:normal;word-break:normal;white-space:normal}
+ .mobile-nav button .nav-long,.mobile-nav button .nav-short{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal;white-space:normal}
  .record-panel .tablewrap{overflow:visible}
  .record-panel .records-table{width:100%;min-width:0;display:block}
  .records-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

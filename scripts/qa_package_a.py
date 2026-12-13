@@ -85,6 +85,8 @@ def run(engine, output, axe_path=None):
                         assert state['h1'] and state['scroll'] <= width+1, (engine,label,width,state)
                         if width <= 768:
                             assert all(n['h']>=44 and n['w']>=44 and n['left']>=-1 and n['right']<=width+1 for n in state['nav']), (label,width,state)
+                            overflowing=p.locator('.mobile-nav button').evaluate_all("""buttons=>buttons.flatMap(b=>{const bounds=b.getBoundingClientRect();return [...b.querySelectorAll('.nav-long,.nav-short')].filter(s=>getComputedStyle(s).display!=='none').flatMap(s=>{const range=document.createRange();range.selectNodeContents(s);return [...range.getClientRects()].some(r=>r.left<bounds.left-1||r.right>bounds.right+1)?[s.textContent]:[]})})""")
+                            assert not overflowing, (engine,label,width,'navigation text overflow',overflowing)
                         report['views'].append({'route':label,'width':width,'scroll':state['scroll']})
                 reflow('landing')
                 for width in WIDTHS:
