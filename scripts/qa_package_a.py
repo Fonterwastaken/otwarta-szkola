@@ -97,16 +97,16 @@ def run(engine, output, axe_path=None):
                         p.set_viewport_size({'width':width,'height':height})
                         expect(p.locator('#modal')).to_be_visible()
                         rect=p.locator('#modal').bounding_box()
-                        vw,vh=p.evaluate('()=>[document.documentElement.clientWidth,document.documentElement.clientHeight]')
+                        vx,vy,vw,vh=p.evaluate("""()=>{const probe=document.createElement('div');probe.style.cssText='position:fixed;inset:0;visibility:hidden;pointer-events:none;margin:0;padding:0;border:0;';document.body.append(probe);const r=probe.getBoundingClientRect();const result=[r.left,r.top,r.width,r.height];probe.remove();return result}""")
                         assert rect and rect['width']>0 and rect['height']>0,(label,width,rect)
-                        assert rect['x']>=-2 and rect['y']>=-2 and rect['x']+rect['width']<=vw+2 and rect['y']+rect['height']<=vh+2,(engine,label,width,rect)
+                        assert rect['x']>=vx-2 and rect['y']>=vy-2 and rect['x']+rect['width']<=vx+vw+2 and rect['y']+rect['height']<=vy+vh+2,(engine,label,width,rect)
                         if kind=='center':
-                            assert abs(rect['x']+rect['width']/2-vw/2)<=2 and abs(rect['y']+rect['height']/2-vh/2)<=2,(engine,label,width,'not centered',rect)
+                            assert abs(rect['x']+rect['width']/2-(vx+vw/2))<=2 and abs(rect['y']+rect['height']/2-(vy+vh/2))<=2,(engine,label,width,'not centered',rect)
                         elif kind=='drawer':
-                            if width>900: assert abs(rect['x']+rect['width']-vw)<=2 and rect['y']<=2,(label,width,'drawer',rect)
-                            else: assert rect['x']<=2 and abs(rect['y']+rect['height']-vh)<=2,(label,width,'bottom sheet',rect)
+                            if width>900: assert abs(rect['x']+rect['width']-(vx+vw))<=2 and abs(rect['y']-vy)<=2,(engine,label,width,'drawer',rect,(vx,vy,vw,vh))
+                            else: assert abs(rect['x']-vx)<=2 and abs(rect['y']+rect['height']-(vy+vh))<=2,(label,width,'bottom sheet',rect)
                         elif kind=='search':
-                            assert abs(rect['x']+rect['width']/2-vw/2)<=2,(label,width,'search',rect)
+                            assert abs(rect['x']+rect['width']/2-(vx+vw/2))<=2,(engine,label,width,'search',rect,(vx,vy,vw,vh))
                         capture(label+'-'+str(width))
                     p.set_viewport_size({'width':1440,'height':900})
                 reflow('landing')

@@ -322,3 +322,6 @@ dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow
  .card>.choice-shell{width:100%}
 }
 @media(max-width:380px){.subject-panel-head{display:grid;grid-template-columns:minmax(0,1fr)}.subject-average{max-width:none;text-align:left}.calendar-nav>.btn.button{padding-inline:7px}.dashboard .priority-main .dash-next .dash-action-icon,.dashboard .priority-main .priority-row .dash-action-icon{flex-basis:34px;width:34px;height:34px}.workspace-index>.btn{font-size:.82rem}}
+
+/* Use the two operational columns without a large hole under an empty request queue. */
+@media(min-width:1120px){.dashboard .ops-columns{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"requests organization" "messages organization";grid-template-rows:auto auto;align-content:start;align-items:start}.dashboard .ops-columns>.dash-panel:first-child{grid-area:requests;min-height:0}.dashboard .ops-columns>.dash-column{display:contents}.dashboard .ops-columns>.dash-column>.dash-panel:first-child{grid-area:organization}.dashboard .ops-columns>.dash-column>.dash-panel:last-child{grid-area:messages}.dashboard .ops-columns .dash-panel{align-self:start}}
