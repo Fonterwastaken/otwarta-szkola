@@ -64,7 +64,12 @@ def run(engine, output, axe_path=None):
                     expect(p.locator('.layout')).to_have_attribute('data-role', role)
                 def route(id):
                     p.set_viewport_size({'width':1440,'height':900})
-                    p.locator('.sidebar [data-action=nav][data-id="'+id+'"]').first.click()
+                    target=p.locator('.sidebar [data-action=nav][data-id="'+id+'"]')
+                    if target.count():target.first.click()
+                    else:
+                        p.locator('.sidebar [data-id=settings]').first.click()
+                        p.locator('main [data-action=nav][data-id="'+id+'"]').click()
+                    expect(p.locator('.layout')).to_have_attribute('data-page',id)
                     expect(p.locator('h1')).to_be_visible()
                 def reflow(label):
                     report['last_scenario']=label
@@ -101,6 +106,10 @@ def run(engine, output, axe_path=None):
                 for role in ROLES:
                     switch(role)
                     routes=p.locator('.sidebar .nav button').evaluate_all('(xs)=>[...new Set(xs.map(x=>x.dataset.id))]')
+                    if role in ('student','parent'):
+                        routes.extend(x for x in ('tools','year') if x not in routes)
+                        self_duplicate=p.locator('.sidebar [data-id=attendance]').count()
+                        assert self_duplicate==0
                     for id in routes:
                         route(id)
                         if id in ('today','people','plan','results','messages','settings','year','tools'):
@@ -122,6 +131,15 @@ def run(engine, output, axe_path=None):
                                 expect(reports.locator('.workspace-record-count')).to_have_text('0 / '+str(total))
                                 reports.locator('[data-workspace-filter]').fill('')
                         reflow(role+'-'+id)
+                        if id in ('tools','year'):
+                            p.set_viewport_size({'width':1440,'height':900})
+                            sections=p.locator('[data-action=workspace-section]').evaluate_all('(xs)=>xs.map(x=>x.dataset.id)')
+                            for i,section in enumerate(sections):
+                                p.set_viewport_size({'width':1440,'height':900})
+                                p.locator('[data-action=workspace-section]').nth(i).click()
+                                expect(p.locator('.selected-workspace>.card')).to_have_count(1)
+                                audit(role+'-'+id+'-section-'+str(i))
+                                reflow(role+'-'+id+'-section-'+str(i))
                         if id in ('people','results','plan','messages'):
                             p.set_viewport_size({'width':320,'height':844})
                             p.evaluate("document.documentElement.dataset.large='true';document.documentElement.dataset.theme='dark'")
@@ -145,6 +163,12 @@ def run(engine, output, axe_path=None):
                                 audit('teacher-journal')
                             reflow('teacher-'+tab)
                     route('today')
+                    if role in ('teacher','student','parent'):
+                        p.set_viewport_size({'width':390,'height':844})
+                        expected=p.evaluate("""()=>{const r=currentRole(),now=today(),rows=getPlan().filter(l=>l.date===now&&!l.cancelled&&(r!=='teacher'||l.teacher_id===S.me.teacher_id));return rows.length?now:(S.next_school_day_lessons||[]).filter(l=>!l.cancelled&&(r==='teacher'||l.student_ids.includes(person()?.id))).map(l=>l.date).sort()[0]||null}""")
+                        p.locator('.mobile-nav [data-id=plan]').click();expect(p.locator('.layout')).to_have_attribute('data-page','plan')
+                        if expected:assert p.evaluate('weekDate(day)')==expected,(role,expected,p.evaluate('weekDate(day)'))
+                        p.locator('.mobile-nav [data-id=today]').click();expect(p.locator('.dashboard')).to_be_visible()
                     p.set_viewport_size({'width':390,'height':844})
                     capture(role+'-mobile')
                     if role=='student':
