@@ -79,7 +79,24 @@ class Browser(unittest.TestCase):
                     self.assertEqual(len(ids),2);self.assertEqual(ids[0],ids[1])
                     self.assertEqual(sum(g['title']=='Utracona odpowiedź' for g in server.store.get()['grades']),1)
                     p.unroute('**/api/command')
+                    p.locator('[data-action=add-grade]').first.click();p.locator('[name=title]').fill('Odzyskanie po odświeżeniu');p.locator('[name=value]').fill('5')
+                    recovered=[]
+                    def lose_second_response(route):
+                        payload=route.request.post_data_json
+                        if payload.get('action')=='save_grade':
+                            recovered.append(payload['request_id']);response=route.fetch();self.assertEqual(response.status,200);route.abort();return
+                        route.continue_()
+                    p.route('**/api/command',lose_second_response)
+                    p.locator('#modal-form button[type=submit]').click();expect(p.locator('#modal-error')).to_contain_text('Nie potwierdzono wyniku')
+                    marker=p.evaluate("JSON.parse(sessionStorage.getItem('skedio-receipt-v1'))")
+                    self.assertEqual(set(marker),{'scope','id','at'});self.assertEqual(marker['id'],recovered[0])
+                    p.unroute('**/api/command');p.on('dialog',lambda d:d.accept());p.reload()
+                    expect(p.locator('.receipt-recovery')).to_contain_text('Poprzedni zapis został potwierdzony')
+                    self.assertEqual(sum(g['title']=='Odzyskanie po odświeżeniu' for g in server.store.get()['grades']),1)
+                    p.locator('[data-action=receipt-dismiss]').click()
+                    expect(p.locator('.receipt-recovery')).to_have_count(0)
                     p.locator('#role').select_option('secretary');expect(p.locator('.layout')).to_have_attribute('data-role','secretary')
+                    self.assertFalse(p.request.get('/api/command-status?request_id='+recovered[0]).json()['confirmed'])
                     p.locator('.sidebar [data-id=people]').click();before=len(server.store.get()['students'])
                     p.locator('[data-action=import]').click();p.locator('[name=csv]').fill('name,group_id\nUczeń Import,BAD')
                     p.locator('#modal-form button[type=submit]').click()
