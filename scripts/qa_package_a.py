@@ -98,6 +98,9 @@ def run(engine, output, axe_path=None):
                             old=shell_geometry.setdefault(key,frame)
                             assert all(abs(a-b)<=2 for a,b in zip(old,frame)),(engine,label,width,'shell shifts',old,frame)
                         report['views'].append({'route':label,'width':width,'scroll':state['scroll']})
+                def field_geometry(label):
+                    collisions=p.evaluate("""()=>{const root=document.querySelector('#modal[open] .modalbody');if(!root)return [];const rows=[...root.querySelectorAll('.field')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[hidden]')&&!e.querySelector('.field'));const items=rows.map(e=>({label:e.textContent.trim().slice(0,55),r:e.getBoundingClientRect()})).filter(x=>x.r.width>0&&x.r.height>0);const out=[];for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];if(Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left)>2&&Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top)>2)out.push([a.label,b.label]);}return out}""")
+                    assert not collisions,(engine,label,'overlapping fields',collisions)
                 def dialog_geometry(label,kind):
                     for width,height in ((1440,900),(1024,768),(900,844),(390,844),(320,640)):
                         p.set_viewport_size({'width':width,'height':height})
@@ -113,6 +116,7 @@ def run(engine, output, axe_path=None):
                             else: assert abs(rect['x']-vx)<=2 and abs(rect['y']+rect['height']-(vy+vh))<=2,(label,width,'bottom sheet',rect)
                         elif kind=='search':
                             assert abs(rect['x']+rect['width']/2-(vx+vw/2))<=2,(engine,label,width,'search',rect,(vx,vy,vw,vh))
+                        field_geometry(label+'-'+str(width))
                         capture(label+'-'+str(width))
                     p.set_viewport_size({'width':1440,'height':900})
                 reflow('landing')
@@ -296,6 +300,7 @@ def run(engine, output, axe_path=None):
                         frame=p.evaluate("""()=>['#modal','#modal .modalhead','.lesson-chrome .lesson-identity','.lesson-chrome .lesson-tabs'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.x,r.y,r.width,r.height]})""")
                         old=lesson_geometry.setdefault(width,frame)
                         assert all(abs(a-b)<=2 for x,y in zip(old,frame) for a,b in zip(x,y)),(engine,tab,width,'lesson chrome shifts',old,frame)
+                        field_geometry(tab+'-'+str(width))
                         capture(tab+'-workspace-'+str(width))
                     p.set_viewport_size({'width':1440,'height':900})
                     audit(tab+'-workspace')
@@ -310,6 +315,8 @@ def run(engine, output, axe_path=None):
                 route('messages')
                 p.locator('[data-action=new-message]').click()
                 dialog_geometry('compose-message','drawer')
+                assert p.locator('.sk-field-control:has([name=to]) .sk-trigger').get_attribute('aria-invalid')!='true'
+                expect(p.locator('.file-picker')).to_be_visible()
                 trigger=p.locator('.sk-field-control:has([name=to]) .sk-trigger')
                 trigger.focus()
                 p.keyboard.press('Enter')
