@@ -21,6 +21,52 @@ class Browser(unittest.TestCase):
                             page.locator('.sidebar .nav button').nth(i).click();page.wait_for_timeout(40);self.assertTrue(page.locator('h1').is_visible())
                     page.locator('#role').select_option('director');page.locator('#role option[value="director"][selected]').wait_for(state='attached');expect(page.locator('#role')).to_have_value('director');page.locator('.sidebar [data-id=plan]').click();page.locator('[data-action=generate]').click();page.locator('#modal-form button[type=submit]').click();page.locator('[data-action=publish-plan]').wait_for();self.assertIn('38',page.locator('main').inner_text());page.locator('#role').select_option('student');page.locator('#role option[value="student"][selected]').wait_for(state='attached');expect(page.locator('#role')).to_have_value('student');page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(120);page.locator('.mobile-nav [data-id=plan]').click();self.assertTrue(page.locator('.lesson-list-mobile').is_visible());self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'));self.assertEqual(errors,[]);browser.close()
             finally: server.shutdown();server.server_close();thread.join()
+    def test_confirmed_retry_and_staged_import(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            server=App(('127.0.0.1',0),str(Path(tmp)/'demo.sqlite'));thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            try:
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or (None if os.environ.get('CI') else shutil.which('chromium')),args=['--no-sandbox'])
+                    p=browser.new_page(viewport={'width':1440,'height':1000},service_workers='block');errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+                    p.goto(f'http://127.0.0.1:{server.server_port}/');p.locator('[data-action=login][data-id=teacher]').click()
+                    p.locator('.sidebar [data-id=journal]').click();p.locator('[data-action=class-tab][data-id=grades]').click()
+                    p.locator('[data-action=add-grade]').first.click();p.locator('[name=title]').fill('Utracona odpowiedź');p.locator('[name=value]').fill('6')
+                    ids=[]
+                    def lose_response(route):
+                        payload=route.request.post_data_json
+                        if payload.get('action')=='save_grade':
+                            ids.append(payload['request_id'])
+                            if len(ids)==1:
+                                response=route.fetch();self.assertEqual(response.status,200);route.abort();return
+                        route.continue_()
+                    p.route('**/api/command',lose_response)
+                    p.locator('#modal-form button[type=submit]').click()
+                    expect(p.locator('#modal-error')).to_contain_text('Nie potwierdzono wyniku')
+                    expect(p.locator('dialog')).to_be_visible()
+                    self.assertEqual(sum(g['title']=='Utracona odpowiedź' for g in server.store.get()['grades']),1)
+                    p.locator('[name=title]').fill('Inna treść')
+                    p.locator('#modal-form button[type=submit]').click()
+                    expect(p.locator('#modal-error')).to_contain_text('Poprzednia operacja')
+                    self.assertEqual(len(ids),1)
+                    p.locator('[name=title]').fill('Utracona odpowiedź');p.locator('#modal-form button[type=submit]').click()
+                    expect(p.locator('dialog')).to_be_hidden()
+                    self.assertEqual(len(ids),2);self.assertEqual(ids[0],ids[1])
+                    self.assertEqual(sum(g['title']=='Utracona odpowiedź' for g in server.store.get()['grades']),1)
+                    p.unroute('**/api/command')
+                    p.locator('#role').select_option('secretary');expect(p.locator('.layout')).to_have_attribute('data-role','secretary')
+                    p.locator('.sidebar [data-id=people]').click();before=len(server.store.get()['students'])
+                    p.locator('[data-action=import]').click();p.locator('[name=csv]').fill('name,group_id\nUczeń Import,BAD')
+                    p.locator('#modal-form button[type=submit]').click()
+                    expect(p.locator('#modal-title')).to_have_text('Podgląd importu');expect(p.locator('dialog')).to_contain_text('Wiersz 2')
+                    self.assertEqual(len(server.store.get()['students']),before)
+                    p.get_by_role('button',name='Popraw plik').click();p.locator('[name=csv]').fill('name,group_id\nUczeń Import,4B')
+                    p.locator('#modal-form button[type=submit]').click();expect(p.locator('#modal-title')).to_have_text('Podgląd importu')
+                    expect(p.locator('dialog')).to_contain_text('1 uczniów')
+                    self.assertEqual(len(server.store.get()['students']),before)
+                    p.locator('#modal-form button[type=submit]').click();expect(p.locator('dialog')).to_be_hidden()
+                    self.assertEqual(len(server.store.get()['students']),before+1)
+                    self.assertEqual(errors,[]);browser.close()
+            finally:server.shutdown();server.server_close();thread.join()
     def test_workspace_visual_review(self):
         from playwright.sync_api import expect
         with tempfile.TemporaryDirectory() as tmp:
