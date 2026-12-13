@@ -29,7 +29,7 @@ function importReview(job,source=''){
  if(!job)return;
  const ready=job.status==='ready'&&job.base_revision===S.revision;
  const body='<div class="workflow-steps"><span>1. Sprawdzenie ✓</span><strong>2. Podgląd i import</strong></div>'+(ready?'<p><strong>'+job.count+' uczniów</strong> gotowych do dodania. Żaden uczeń nie został jeszcze dodany.</p><p class="small">Przy zatwierdzeniu serwer ponownie sprawdzi pojemność i aktualność danych. Import jest atomowy.</p>':'<div class="notice">'+esc(job.errors?.join(' · ')||'Podgląd nie jest już aktualny. Sprawdź plik ponownie.')+'</div>')+(source?'<details><summary>Podgląd danych CSV</summary><pre class="pre">'+esc(source)+'</pre></details>':'');
- dialog('Podgląd importu',body,ready?async()=>{await command('commit_import',{id:job.id},'Dodano '+job.count+' uczniów')}:null,'Importuj '+job.count+' uczniów',{drawer:true,afterSave:()=>go('people')});
+ dialog('Podgląd importu',body,ready?async()=>{await command('commit_import',{id:job.id},'Dodano '+job.count+' uczniów')}:null,'Importuj '+job.count+' uczniów',{drawer:true,draftKey:['import-review',job.id],afterSave:()=>go('people')});
  const reopen=document.createElement('button');reopen.type='button';reopen.className='btn';reopen.textContent=source?'Popraw plik':'Sprawdź nowy plik';reopen.onclick=()=>{modal.close();importWizard(source)};modal.querySelector('.modalbody').append(reopen)
 }
 async function extraAction(a,id){const yes=[{id:'yes',name:'Tak'},{id:'no',name:'Nie'}];switch(a){
