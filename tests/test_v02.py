@@ -26,6 +26,20 @@ class V02(unittest.TestCase):
         self.cmd('teacher','appointment',{'date':__import__('server').today(),'time':'15:00'});x=self.store.get()['appointments'][0];self.cmd('parent','book_appointment',{'id':x['id'],'student_id':'s1'});self.assertRaises(DomainError,self.cmd,'student','book_appointment',{'id':x['id'],'student_id':'s1'});s=self.store.get();self.assertEqual(projection(s,find(s['users'],'student'))['appointments'],[])
     def test_staged_import(self):
         bad=self.cmd('secretary','preview_import',{'csv':'name,group_id\nA,BAD'})['result'];self.assertEqual(bad['status'],'invalid');self.assertRaises(DomainError,self.cmd,'secretary','commit_import',{'id':bad['id']});ok=self.cmd('secretary','preview_import',{'csv':'name,group_id\nA,4B'})['result'];self.assertEqual(ok['status'],'ready');self.assertEqual(len(self.store.get()['students']),8);self.cmd('secretary','commit_import',{'id':ok['id']});self.assertEqual(len(self.store.get()['students']),9)
+    def test_import_bom_row_validation_and_supersession(self):
+        before=len(self.store.get()['students'])
+        for raw in ('name,group_id\nA,4B,extra','name,group_id\nA','name,group_id\nA,4B\n a ,4B','name,group_id\nA,BAD'):
+            job=self.cmd('secretary','preview_import',{'csv':raw})['result']
+            self.assertEqual(job['status'],'invalid');self.assertIn('Wiersz',job['errors'][0])
+            self.assertEqual(len(self.store.get()['students']),before)
+        first=self.cmd('secretary','preview_import',{'csv':'\ufeffname,group_id\n  Nowy Uczeń , 4B '})['result']
+        self.assertEqual(first['status'],'ready')
+        second=self.cmd('secretary','preview_import',{'csv':'name,group_id\nInny Uczeń,4B'})['result']
+        old=find(self.store.get()['import_jobs'],first['id']);self.assertEqual(old['status'],'superseded');self.assertEqual(old['rows'],'')
+        self.assertRaises(DomainError,self.cmd,'secretary','commit_import',{'id':first['id']})
+        self.assertEqual(self.cmd('secretary','commit_import',{'id':second['id']})['result']['imported'],1)
+        self.assertEqual(len(self.store.get()['students']),before+1)
+        self.assertRaises(DomainError,self.cmd,'secretary','import_students',{'csv':'name,group_id\n inny uczeń ,4B'})
     def test_stale_import(self):
         x=self.cmd('secretary','preview_import',{'csv':'name,group_id\nA,4B'})['result'];self.cmd('student','preferences',{'theme':'dark'});self.assertRaises(DomainError,self.cmd,'secretary','commit_import',{'id':x['id']})
     def test_versions(self):
