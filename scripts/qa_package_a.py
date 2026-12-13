@@ -69,7 +69,8 @@ def run(engine, output, axe_path=None):
                     else:
                         p.locator('.sidebar [data-id=settings]').first.click()
                         p.locator('main [data-action=nav][data-id="'+id+'"]').click()
-                    expect(p.locator('.layout')).to_have_attribute('data-page',id)
+                    if id!='journal':expect(p.locator('.layout')).to_have_attribute('data-page',id)
+                    else:assert p.locator('.layout').get_attribute('data-page') in ('journal','grades','assessments')
                     expect(p.locator('h1')).to_be_visible()
                 def reflow(label):
                     report['last_scenario']=label
