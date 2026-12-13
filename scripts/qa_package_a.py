@@ -159,6 +159,8 @@ def run(engine, output, axe_path=None):
                         for tab in ('journal','grades','class-attendance','assessments','class-materials','class-roster'):
                             p.set_viewport_size({'width':1440,'height':900})
                             p.locator('[data-action=class-tab][data-id="'+tab+'"]').click()
+                            expect(p.locator('.layout')).to_have_attribute('data-page',tab if tab in ('grades','assessments') else 'journal')
+                            expect(p.locator('[data-action=class-tab][data-id="'+tab+'"][aria-pressed=true]')).to_be_visible()
                             expect(p.locator('h1')).to_be_visible()
                             if tab=='grades':
                                 audit('teacher-grades')
