@@ -75,6 +75,17 @@ def run(engine, output, axe_path=None):
                         if width <= 768:
                             assert all(n['h']>=44 and n['w']>=44 and n['left']>=-1 and n['right']<=width+1 for n in state['nav']), (label,width,state)
                         report['views'].append({'route':label,'width':width,'scroll':state['scroll']})
+                reflow('landing')
+                for width in WIDTHS:
+                    p.set_viewport_size({'width':width,'height':900})
+                    rect=p.locator('[data-action=landing-enter]').bounding_box()
+                    assert rect and rect['height']>=44 and rect['y']+rect['height']<=900, (engine,width,rect)
+                p.set_viewport_size({'width':1440,'height':900})
+                audit('landing')
+                capture('landing-desktop')
+                p.set_viewport_size({'width':390,'height':844})
+                capture('landing-mobile')
+                p.set_viewport_size({'width':1440,'height':900})
                 p.locator('[data-action=login][data-id=teacher]').click()
                 expect(p.locator('.dashboard')).to_be_visible()
                 audit('teacher-home')
