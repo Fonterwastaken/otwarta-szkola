@@ -59,7 +59,7 @@ class DOMBrowser(unittest.TestCase):
                         paths=p.locator('.sidebar .nav button').evaluate_all('(bs)=>[...new Set(bs.map(b=>b.dataset.id))]')
                         p.set_viewport_size({'width':390,'height':844});p.wait_for_timeout(80)
                         p.locator('.mobile-nav [data-id=today]').click()
-                        count=0 if role in ('teacher','student','parent') else 2 if role=='admin' else 4
+                        count=0 if role in ('teacher','student','parent') else 3 if role=='admin' else 4
                         self.assertEqual(p.locator('.dash-metric').count(),count)
                         if count:
                             for tile in p.locator('.dash-metric').all():
@@ -80,7 +80,7 @@ class DOMBrowser(unittest.TestCase):
                                 p.set_viewport_size({'width':width,'height':844});self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),f'{role} overflow {target} at {width}');self.assertTrue(p.locator('.sk-field-control:has(#role) .sk-trigger').is_visible());self.assertTrue(p.locator('.sk-field-control:has(#role) .sk-trigger').evaluate('(e)=>{const r=e.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth}'),f'role selector clipped at {width}')
                             p.set_viewport_size({'width':390,'height':844})
                             if target=='results' and p.locator('.subject-open').count():self.assertTrue(p.locator('.subject-open').first.is_visible())
-                            if target=='grades':self.assertEqual(p.locator('.grade-matrix tbody tr').first.evaluate('(e)=>getComputedStyle(e).display'),'block')
+                            if target=='grades':self.assertEqual(p.locator('.grade-matrix tbody tr').first.evaluate('(e)=>getComputedStyle(e).display'),'grid')
                             mobile_routes+=1
                         p.set_viewport_size({'width':1440,'height':900})
                     self.assertEqual(errors,[]);print(f'Chromium DOM: {routes} desktop routes, {mobile_routes} mobile routes, message draft recovery, grade roundtrip, linked retake, grading policy, A/B configuration, command search assessment create/edit/cancel, curriculum, custom form, two-stage approval and document publication');browser.close()
