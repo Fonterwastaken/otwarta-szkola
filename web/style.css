@@ -352,3 +352,13 @@ html{scrollbar-gutter:stable}
  .quick-panel .quick-grid{grid-template-columns:minmax(0,1fr)}
  .quick-panel .quick-tile{min-height:52px}
 }
+
+.workspace-index{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.workspace-index .btn{font-weight:500;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.workspace-sections>.card{scroll-margin-top:88px;min-width:0}
+.workspace-records>.field{margin-bottom:5px}
+.workspace-record-count{margin:0 0 8px}
+.workspace-records [data-workspace-row][hidden]{display:none}
+.workspace-records [data-workspace-row]:not(:last-child) .listrow{border-bottom:1px solid var(--line)}
+.workspace-sections>.card h2:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:900px){.workspace-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.workspace-index .btn{min-height:44px;text-align:left;justify-content:flex-start}.workspace-records .listrow{min-height:52px}}
