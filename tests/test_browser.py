@@ -96,7 +96,7 @@ class Browser(unittest.TestCase):
                     p.locator('[data-action=receipt-dismiss]').click()
                     expect(p.locator('.receipt-recovery')).to_have_count(0)
                     p.locator('#role').select_option('secretary');expect(p.locator('.layout')).to_have_attribute('data-role','secretary')
-                    self.assertFalse(p.request.get('/api/command-status?request_id='+recovered[0]).json()['confirmed'])
+                    self.assertFalse(p.request.get(f'http://127.0.0.1:{server.server_port}/api/command-status?request_id='+recovered[0]).json()['confirmed'])
                     p.locator('.sidebar [data-id=people]').click();before=len(server.store.get()['students'])
                     p.locator('[data-action=import]').click();p.locator('[name=csv]').fill('name,group_id\nUczeń Import,BAD')
                     p.locator('#modal-form button[type=submit]').click()
