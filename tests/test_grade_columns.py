@@ -107,3 +107,27 @@ class GradeColumns(unittest.TestCase):
         self.assertEqual(col['version'],4)
         self.assertTrue(any(x.get('action')=='column_metadata_previous' and x.get('reason')==payload['reason'] for x in s['audit']))
         self.assertTrue(any(x.get('action')=='grade_previous' and x.get('reason')==payload['reason'] for x in s['audit']))
+
+    def test_save_and_publish_is_atomic_with_count_and_versions(self):
+        import tempfile
+        from pathlib import Path
+        from server import Store, DomainError
+        with tempfile.TemporaryDirectory() as tmp:
+            store=Store(str(Path(tmp)/'school.db'));s=store.get()
+            u=next(x for x in s['users'] if x['id']=='teacher');q=next(x for x in s['requirements'] if x['teacher_id']==u['teacher_id'] and len(x['student_ids'])>=2)
+            col=store.change(u['id'],'create_grade_column',dict(group_id=q['group_id'],subject_id=q['subject_id'],title='Jedna publikacja',weight=1,kind='numeric'))['result']['column_id']
+            a,b=q['student_ids'][:2]
+            store.change(u['id'],'column_results',dict(column_id=col,version=1,rows=[dict(student_id=a,value=4)]))
+            before=store.get()
+            data=dict(column_id=col,version=2,rows=[dict(student_id=b,value=5)],publish=True,publish_count=2)
+            with self.assertRaises(DomainError):store.change(u['id'],'column_results',{**data,'publish_count':1})
+            self.assertEqual(store.get()['grades'],before['grades'])
+            with self.assertRaises(DomainError):store.change(u['id'],'column_results',{**data,'rows':[dict(student_id=b,value=7)]})
+            self.assertEqual(store.get()['grades'],before['grades'])
+            store.change(u['id'],'column_results',data,request_id='atomic-publish-123')
+            store.change(u['id'],'column_results',data,request_id='atomic-publish-123')
+            after=store.get();grades=[g for g in after['grades'] if g.get('column_id')==col]
+            self.assertEqual(len(grades),2);self.assertTrue(all(g['published'] for g in grades))
+            self.assertEqual(next(c for c in after['grade_columns'] if c['id']==col)['version'],3)
+            self.assertTrue(any(g['student_id']==a and g['value']==4 for g in grades))
+            self.assertTrue(any(g['student_id']==b and g['value']==5 for g in grades))
