@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 from server import App
 from playwright.sync_api import sync_playwright, expect
 
-WIDTHS = (320, 360, 390, 430, 768, 1024, 1440, 1920)
+WIDTHS = (320, 360, 390, 430, 768, 900, 1024, 1440, 1920)
 ROLES = ('teacher', 'student', 'parent', 'director', 'secretary', 'admin')
 GATE_RULES = {'button-name', 'document-title', 'html-has-lang', 'label',
               'aria-valid-attr', 'aria-valid-attr-value', 'duplicate-id-aria',
@@ -50,6 +50,7 @@ def run(engine, output, axe_path=None):
                 p.on('pageerror', lambda e: report['errors'].append(str(e)))
                 p.goto(f'http://127.0.0.1:{app.server_port}/')
                 p.locator('[data-action=login][data-id=teacher]').wait_for()
+                assert p.evaluate("""()=>{const b=document.querySelector('[data-action=landing-enter]');return !!b&&b.classList.contains('button--primary')&&getComputedStyle(b).getPropertyValue('--button-bg').trim()!==''&&[...document.styleSheets].some(s=>s.href?.endsWith('/heroui.css')&&s.cssRules.length>0)}"""), 'Official HeroUI stylesheet or primary button missing'
                 if axe_path:
                     p.add_script_tag(path=str(axe_path))
                 def audit(label):

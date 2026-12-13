@@ -1,0 +1,12 @@
+# Skedio V3 — HeroUI design migration
+
+Base: merged PR #8, main 1c142d96c7b4f3c59f4cb757b8734f3499710ff8. The candidate is isolated on `redesign/heroui-v3`; no automatic production deploy.
+
+## Foundation
+The unchanged official prebuilt @heroui/styles 3.0.0 CSS is vendored at web/heroui.css from https://cdn.jsdelivr.net/npm/@heroui/styles@3.0.0/dist/heroui.min.css. MIT license notices included in THIRD_PARTY_HEROUI.md. No runtime third-party requests, no React migration, no changed CSP, no external scripts. HeroUI provides component styles, not behavior; existing semantic controls, keyboard handlers, native dialogs, focus and access control remain. `applyHeroUI` maps existing controls to actual BEM button, input, textarea, chip, and tab classes. `design.css` owns the semantic palette, primary hierarchy, product surfaces and application layouts; `style.css` preserves prior layout and state selectors, with conflicting legacy muted and radius tokens namespaced. This is a staged migration, not a claim that all legacy CSS has already been removed.
+
+## Product direction
+Soft editorial / premium school planner: deep violet focal surface, warm lilac canvas, softer navigation, strong typographic contrast, clear task queue, meaningful lesson color, consistent field and button treatments, distinct light/dark palette. Avoid decorative charts, gratuitous gradients and new nonfunctional controls. Dashboard teacher/student/parent/director/secretary/admin share shell, prioritized action and content hierarchy. Calendar, grade matrix and sequence, attendance, journal, assessments, requests, messages, registry, documents, settings, year and admin use common surface, control, status and typography rules. Landing matches the actual product direction. All behavior and data contracts remain in place.
+
+## Verification
+The browser gate checks the actual vendored stylesheet loads and HeroUI's button CSS variable is resolved, then runs the existing three-engine, all-role reflow/a11y suite at 320–1920 CSS px, including 900px. No test removed. The full screenshot manifest is required for visual sign-off. Review actual screenshots at 320, 390, 900 and 1440 in both themes and large text. Inspect dense timetable, dropdown clipping, modal keyboard, status chips, grade entry and landing CTA. Physical devices and moderated acceptance remain separate gates. Do not merge on a green CI alone: review visual evidence and confirm design direction first.
