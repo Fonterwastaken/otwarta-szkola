@@ -32,7 +32,7 @@ class Browser(unittest.TestCase):
                     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or (None if os.environ.get('CI') else shutil.which('chromium')),args=['--no-sandbox'])
                     p=browser.new_page(viewport={'width':320,'height':844});errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
                     p.goto(f'http://127.0.0.1:{server.server_port}/');cta=p.locator('[data-action=landing-enter]');expect(cta).to_be_visible()
-                    expect(cta).to_have_text('Otwórz dziennik')
+                    expect(cta).to_have_text('Wypróbuj jako nauczyciel')
                     expect(p.locator('.landing-intro .landing-note')).to_contain_text('Nie wpisuj prawdziwych danych uczniów')
                     for width in (320,360,390,430,768,1024,1440,1920):
                         p.set_viewport_size({'width':width,'height':844})
@@ -44,7 +44,7 @@ class Browser(unittest.TestCase):
                     p.locator('.landing-secondary').click()
                     expect(p.locator('#role-panel [data-id=teacher]')).to_be_visible()
                     p.evaluate('window.scrollTo(0,0)');cta.click()
-                    expect(p.locator('.layout')).to_have_attribute('data-role','student')
+                    expect(p.locator('.layout')).to_have_attribute('data-role','teacher')
                     expect(p.locator('.dashboard')).to_be_visible()
                     self.assertEqual(errors,[]);browser.close()
             finally:server.shutdown();server.server_close();thread.join()

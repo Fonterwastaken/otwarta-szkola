@@ -505,3 +505,15 @@ html{scrollbar-gutter:stable}
  .column-sequence h2{font-size:1.35rem}
  .column-sequence .sequence-picks .btn{min-height:62px}
 }
+
+/* Release acceptance: task priority, explicit grade context, shared state and touch-first controls. */
+.priority-main>.priority-row{padding:16px;min-height:84px;border:1px solid var(--line);border-radius:var(--radius);background:var(--workspace)}
+.priority-main .priority-row .dash-action-copy strong{font-size:1.13rem;line-height:1.3}
+.priority-main>.priority-row:hover{border-color:var(--accent);background:var(--accentbg)}
+.priority-main>.priority-row>.ico{color:var(--accent)}
+.active-grade-context{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0 6px;margin-top:8px}
+.active-grade-context strong{font-weight:650;font-size:1.04rem;min-width:0;overflow-wrap:anywhere}
+.sequence-picks .btn[aria-pressed=true]{background:var(--accentbg);border-color:var(--accent);color:var(--accent)}
+.calendar-change{font-weight:650;text-decoration:underline;text-underline-offset:2px}
+#draft-status .draft-retry{margin:4px 0;white-space:normal}
+@media(max-width:900px){.priority-work{gap:9px;margin-bottom:18px}.priority-main>.priority-row,.priority-main .dash-next{min-height:76px;padding:12px}.class-workspace{margin-bottom:12px}.active-grade-context{margin-top:5px;padding-block:8px 4px}.grade-panel:has(.column-sequence) .grade-toolbar{display:none}.column-sequence .sequence-picks{gap:6px}.column-sequence .sequence-picks .btn{min-height:62px}.lesson-host .attendance-heading{gap:6px}.lesson-host .lesson-tabs{margin-block:5px 10px}.layout[data-page=grades] .grade-edit-actions>[data-action=close-column]{min-height:44px}.landing-public .landing-intro h1{letter-spacing:-.045em}}

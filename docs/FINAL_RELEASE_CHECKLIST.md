@@ -42,3 +42,6 @@ New calendar event types beyond current school events/tasks/assessments, submiss
 
 ## Release decision
 A01–A14 and applicable preview infrastructure must pass for a polished public synthetic preview; B's real-pilot controls must pass before any real pupil data. Remaining work is split into engineering remediation, staff/device acceptance and operator/security/legal work. No claim of production readiness from a green build alone.
+
+## A–H final workflow pass
+The candidate prioritizes imminent unstaffed substitutions and oldest actionable requests, provides direct continuation of unfinished grade columns, explicit calendar change labels and per-change attendance undo, and aligns the 900px mobile grade mode with the mobile layout. The entry page offers a real teacher session and concrete role tasks. Student profile offers a preselected document action. Draft recovery has an explicit retry. The optional demo-only UX measurement is tab-local and records allowlisted command aggregates, not content, identifiers, full task time or background analytics; export is manual. No personal data collection is added. Re-run all six CI jobs on the exact candidate, inspect visual artifacts and conduct the A13/A14 physical-device and human tasks. No external acceptance or release authorization is implied.
