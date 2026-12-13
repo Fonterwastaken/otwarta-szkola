@@ -356,6 +356,8 @@ def run(engine, output, axe_path=None):
                 expect(p.locator('#role')).to_have_value('student')
                 switch('teacher')
                 route('settings')
+                p.locator('[data-action=settings-view][data-id=preferences]').click()
+                expect(p.locator('#prefs')).to_be_visible()
                 theme=p.locator('.sk-segments:has(select[name=theme]) [data-boardui-react-root=SegmentedControl]')
                 expect(theme).to_be_visible()
                 theme.locator('button[data-value=dark]').click()
