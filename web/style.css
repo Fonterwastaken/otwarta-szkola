@@ -362,3 +362,12 @@ html{scrollbar-gutter:stable}
 .workspace-records [data-workspace-row]:not(:last-child) .listrow{border-bottom:1px solid var(--line)}
 .workspace-sections>.card h2:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-width:900px){.workspace-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.workspace-index .btn{min-height:44px;text-align:left;justify-content:flex-start}.workspace-records .listrow{min-height:52px}}
+
+.other-demo-roles{min-width:0}
+.other-demo-roles>summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:550;color:var(--sub)}
+.other-demo-roles[open]>.role-grid{margin-top:8px}
+.role-panel .role-choice{min-height:72px}
+.role-panel .role-choice:hover{border-color:var(--accent);background:var(--accentbg)}
+.role-panel .role-copy strong{overflow-wrap:normal;word-break:normal}
+.role-panel .role-copy small{line-height:1.35}
+@media(max-width:540px){.role-panel .role-grid{grid-template-columns:minmax(0,1fr)}.role-panel .role-choice{min-height:62px}.role-panel .other-demo-roles>summary{min-height:44px}}
