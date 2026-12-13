@@ -550,8 +550,32 @@ def command(s,u,a,d,*,grade_column=None):
         start=d.get('quiet_start',previous.get('quiet_start',''));end=d.get('quiet_end',previous.get('quiet_end',''));require(isinstance(start,str) and isinstance(end,str) and ((start==end=='') or (bool(re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]',start)) and bool(re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]',end)) and start!=end)),'Ustaw obie różne godziny ciszy lub pozostaw puste')
         s['preferences'][u['id']]={**previous,'theme':theme,'large':bool(d.get('large')),'notifications':bool(d.get('notifications',True)),'notification_kinds':list(dict.fromkeys(kinds)),'quiet_start':start,'quiet_end':end}
     elif a=='import_students':
-        require(r=='secretary');raw=txt(d.get('csv'),20000);reader=csv.DictReader(io.StringIO(raw));require(reader.fieldnames==['name','group_id'],'Nagłówki CSV: name,group_id');rows=list(reader);require(1<=len(rows)<=100,'Maksymalnie 100 wierszy');require(len({(x['name'],x['group_id']) for x in rows})==len(rows),'Duplikaty w pliku');existing={(x['name'],x['class_id']) for x in s['students']};require(not any((x['name'],x['group_id']) in existing for x in rows),'Uczeń już istnieje');
-        for row in rows: command(s,u,'add_student',row)
+        require(r=='secretary');raw=txt(d.get('csv'),20000).lstrip('\ufeff')
+        try:
+            reader=csv.DictReader(io.StringIO(raw),strict=True)
+            require(reader.fieldnames==['name','group_id'],'Nagłówki CSV: name,group_id')
+            rows=[]
+            for row in reader:
+                line=reader.line_num
+                require(set(row)=={'name','group_id'} and all(isinstance(v,str) for v in row.values()),f'Wiersz {line}: oczekiwano dwóch pól')
+                require(0<len(row['name'].strip())<=100 and row['group_id'].strip(),f'Wiersz {line}: podaj imię i nazwisko oraz klasę')
+                rows.append((line,{'name':row['name'].strip(),'group_id':row['group_id'].strip()}))
+                require(len(rows)<=100,'Maksymalnie 100 wierszy')
+        except csv.Error as e:
+            raise DomainError(f'Niepoprawny CSV, wiersz {reader.line_num}: {e}') from None
+        require(rows,'Brak uczniów w pliku')
+        known_groups={x['id'] for x in s['groups']}
+        existing={(x['name'].strip().casefold(),x['class_id']) for x in s['students']}
+        seen=set()
+        for line,row in rows:
+            key=(row['name'].casefold(),row['group_id'])
+            require(row['group_id'] in known_groups,f'Wiersz {line}: nieznany oddział')
+            require(key not in seen,f'Wiersz {line}: duplikat w pliku')
+            require(key not in existing,f'Wiersz {line}: uczeń o tym imieniu i nazwisku już istnieje w oddziale')
+            seen.add(key)
+        for line,row in rows:
+            try:command(s,u,'add_student',row)
+            except DomainError as e:raise DomainError(f'Wiersz {line}: {e}') from None
         return {'imported':len(rows)}
     else:
         from extensions import execute
