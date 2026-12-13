@@ -89,10 +89,17 @@ def execute(s,u,a,d):
             if gid==g['id']:y['student_ids'].append(st['id'])
         require(not validate_schedule(s['schedule'],{z['id']:z for z in s['teachers']},{z['id']:z for z in s['rooms']}),'Transfer powoduje konflikt planu');x['status']='active'
     elif a=='preview_import':
-        require(role=='secretary');raw=txt(d.get('csv'),20000);reader=csv.DictReader(io.StringIO(raw));require(reader.fieldnames==['name','group_id'],'Nagłówki CSV: name,group_id');rows=list(reader);require(1<=len(rows)<=100,'Nieprawidłowa liczba wierszy');trial=copy.deepcopy(s);errors=[]
-        try:command(trial,u,'import_students',{'csv':raw})
-        except Exception as e:errors.append(str(e))
-        job={'id':uid(),'actor':u['id'],'rows':raw,'count':len(rows),'errors':errors,'base_revision':s['revision']+1,'status':'invalid' if errors else 'ready'};s['import_jobs'].append(job);return {k:v for k,v in job.items() if k!='rows'}
+        from server import DomainError
+        require(role=='secretary');raw=txt(d.get('csv'),20000).lstrip('\ufeff');trial=copy.deepcopy(s);errors=[];count=0
+        try:
+            result=command(trial,u,'import_students',{'csv':raw});count=result['imported']
+        except DomainError as e:
+            errors.append(str(e))
+        job={'id':uid(),'actor':u['id'],'rows':raw if not errors else '', 'count':count,'errors':errors,'base_revision':s['revision']+1,'status':'invalid' if errors else 'ready'}
+        # A new preview supersedes older uncommitted previews by this actor.
+        for old in s['import_jobs']:
+            if old['actor']==u['id'] and old['status']=='ready':old.update(status='superseded',rows='')
+        s['import_jobs'].append(job);return {k:v for k,v in job.items() if k!='rows'}
     elif a=='commit_import':
         require(role=='secretary');job=find(s['import_jobs'],d.get('id'));require(job['actor']==u['id'] and job['status']=='ready' and job['base_revision']==s['revision'],'Import wymaga ponownego sprawdzenia');result=command(s,u,'import_students',{'csv':job['rows']});job.update(status='committed',rows='');return result
     elif a=='archive_year':
