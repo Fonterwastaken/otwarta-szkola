@@ -25,7 +25,7 @@ WIDTHS = (320, 360, 390, 430, 768, 900, 1024, 1440, 1920)
 ROLES = ('teacher', 'student', 'parent', 'director', 'secretary', 'admin')
 GATE_RULES = {'button-name', 'document-title', 'html-has-lang', 'label',
               'aria-valid-attr', 'aria-valid-attr-value', 'duplicate-id-aria',
-              'aria-hidden-focus', 'select-name', 'input-button-name', 'aria-prohibited-attr'}
+              'aria-hidden-focus', 'select-name', 'input-button-name', 'aria-prohibited-attr', 'color-contrast'}
 
 def run(engine, output, axe_path=None):
     report = {'engine': engine, 'synthetic_only': True, 'reflow_note': '320 CSS px is a narrow viewport proxy, not a physical 200% browser zoom or screen reader test', 'views': [],
@@ -103,6 +103,7 @@ def run(engine, output, axe_path=None):
                 p.locator('[data-action=login][data-id=teacher]').click()
                 expect(p.locator('.dashboard')).to_be_visible()
                 audit('teacher-home')
+                capture('teacher-home-desktop')
                 p.locator('.skip').focus()
                 p.keyboard.press('Enter')
                 expect(p.locator('#main')).to_be_focused()
@@ -123,6 +124,8 @@ def run(engine, output, axe_path=None):
                         route(id)
                         if id in ('today','people','plan','results','messages','settings','year','tools'):
                             audit(role+'-'+id)
+                        if id in ('today','people','plan','results','messages'):
+                            capture(role+'-'+id+'-desktop')
                         if role=='director' and id=='plan':
                             expect(p.locator('#group')).to_have_value('')
                             assert p.locator('.calendar-slot').evaluate_all('(xs)=>xs.reduce((n,x)=>n+Number(x.dataset.count),0)')==p.evaluate('S.schedule.length')

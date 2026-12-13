@@ -10,3 +10,6 @@ Soft editorial / premium school planner: deep violet focal surface, warm lilac c
 
 ## Verification
 The browser gate checks the actual vendored stylesheet loads and HeroUI's button CSS variable is resolved, then runs the existing three-engine, all-role reflow/a11y suite at 320–1920 CSS px, including 900px. No test removed. The full screenshot manifest is required for visual sign-off. Review actual screenshots at 320, 390, 900 and 1440 in both themes and large text. Inspect dense timetable, dropdown clipping, modal keyboard, status chips, grade entry and landing CTA. Physical devices and moderated acceptance remain separate gates. Do not merge on a green CI alone: review visual evidence and confirm design direction first.
+
+## First browser screenshot review
+Chromium's first run showed 760 viewport checks, no page errors, and all prior deterministic gates passing. Actual screenshots exposed overly narrow landing navigation, excessive gradebook whitespace and a warning chip contrast ratio of 4.22:1. The next revision fixes those, removes redundant decorative dashboard copy, aligns dark theme aliases, and promotes axe color-contrast to a failing gate for audited views. Desktop screenshots added for representative operational routes. Actual physical-device, WCAG completeness, and moderated acceptance still require separate review.
