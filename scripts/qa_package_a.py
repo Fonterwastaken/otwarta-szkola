@@ -302,6 +302,11 @@ def run(engine, output, axe_path=None):
                         assert all(abs(a-b)<=2 for x,y in zip(old,frame) for a,b in zip(x,y)),(engine,tab,width,'lesson chrome shifts',old,frame)
                         field_geometry(tab+'-'+str(width))
                         capture(tab+'-workspace-'+str(width))
+                        if width==320:
+                            p.evaluate("document.documentElement.dataset.large='true';document.documentElement.dataset.theme='dark'")
+                            field_geometry(tab+'-workspace-320-dark-large')
+                            capture(tab+'-workspace-320-dark-large')
+                            p.evaluate("document.documentElement.dataset.large='false';document.documentElement.dataset.theme='light'")
                     p.set_viewport_size({'width':1440,'height':900})
                     audit(tab+'-workspace')
                 p.locator('#modal .modalhead [data-action=close]').click()
@@ -317,6 +322,10 @@ def run(engine, output, axe_path=None):
                 dialog_geometry('compose-message','drawer')
                 assert p.locator('.sk-field-control:has([name=to]) .sk-trigger').get_attribute('aria-invalid')!='true'
                 expect(p.locator('.file-picker')).to_be_visible()
+                p.locator('.file-picker input').set_input_files({'name':'test.txt','mimeType':'text/plain','buffer':b'Fikcyjny zalacznik'})
+                expect(p.locator('.file-selection')).to_have_text('test.txt')
+                p.locator('.file-picker input').set_input_files([])
+                expect(p.locator('.file-selection')).to_have_text('Nie wybrano plików')
                 trigger=p.locator('.sk-field-control:has([name=to]) .sk-trigger')
                 trigger.focus()
                 p.keyboard.press('Enter')

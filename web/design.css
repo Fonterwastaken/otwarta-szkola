@@ -87,7 +87,7 @@ table tbody tr:hover{background:var(--workspace)}
 .sequence-picks .btn.button[aria-pressed=true]{background:var(--accentbg);color:var(--tone-indigo-ink);border-color:var(--accent)}
 /* Planner, attendance, conversations and all remaining operational screens use the same surfaces. */
 .schedule .calendar-slot{background:var(--workspace);border-color:var(--line)}
-.schedule .calendar-lanes .lesson{border-radius:9px}
+
 .calendar-day,.calendar-lesson,.calendar-exam,.calendar-task{border-radius:10px}
 .journal-row,.attendance-row,.workspace-row{border-color:var(--separator)}
 .status-btn{border-radius:10px}
@@ -208,7 +208,7 @@ dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow
 .schedule{background:var(--surface);border-radius:16px}
 .schedule .day{font-weight:650;background:var(--surface)}
 .schedule .calendar-slot{background:var(--workspace)}
-.schedule .calendar-lanes .lesson{border-radius:8px}
+
 .calendar-agenda .lesson-row,.calendar-surface .lesson-list-mobile .lesson-row{border:1px solid var(--line);background:var(--surface);border-radius:13px;margin:6px 0;padding:3px 8px;min-width:0}
 .calendar-agenda .lesson-open,.calendar-surface .lesson-list-mobile .lesson-open{min-height:58px}
 .calendar-agenda .lesson-row-copy,.calendar-surface .lesson-list-mobile .lesson-row-copy{min-width:0}
@@ -259,7 +259,7 @@ dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow
 .layout[data-page=tools] .selected-workspace,.layout[data-page=year] .selected-workspace{min-width:0}
 .layout[data-page=year] .selected-workspace>.card>.choice-shell{margin-bottom:12px}
 .layout[data-page=year] .selected-workspace .row.wrap{gap:8px}
-.layout[data-page=settings] .quick-panel{padding:14px}
+
 .layout[data-page=settings] .quick-grid{gap:8px}
 .layout[data-page=settings] .quick-tile{min-height:56px;padding:10px;background:var(--workspace);border-radius:12px}
 .layout[data-page=settings] .quick-tile>.grow{min-width:0}
@@ -345,10 +345,10 @@ dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow
 .schedule>.hour{background:var(--surface);color:var(--sub);font-size:.78rem;padding:8px 6px;font-variant-numeric:tabular-nums}
 .schedule .calendar-slot{background:var(--surface);border-top:1px solid var(--separator);border-left:1px solid var(--separator)}
 .schedule .calendar-slot[data-count="0"]{background:var(--workspace)}
-.schedule .calendar-lanes{padding:2px 3px 0}
-.schedule .calendar-lanes .lesson{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;border-radius:8px;padding:7px 8px;max-height:calc(100% - 2px);border-left-width:3px}
+
+
 .calendar-lesson-title{max-width:100%;font-size:.85rem;line-height:1.2;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.schedule .calendar-lanes .lesson small{font-size:.71rem;max-width:100%;line-height:1.2;margin:0}
+
 .schedule .calendar-lanes .lesson .calendar-change{white-space:normal;font-weight:650;line-height:1.15}
 .calendar-surface .calendar-exams{background:var(--workspace);padding:5px;border-color:var(--separator)}
 .calendar-event-label{font-size:.7rem}
@@ -518,16 +518,16 @@ dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow
 .calendar-weekend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);padding:12px 14px;margin:0 0 16px}
 .calendar-surface.stack{gap:12px}
 .calendar-surface .schedule .calendar-slot{padding:0;min-width:0;overflow:hidden}
-.calendar-surface .calendar-lanes{box-sizing:border-box;height:100%;padding:4px 4px 2px;gap:4px;grid-auto-columns:minmax(88px,1fr)}
-.calendar-surface .schedule .calendar-lanes .lesson{--lesson-fill:var(--tone-indigo);--lesson-ink:var(--tone-indigo-ink);height:max(0px,calc(var(--lesson-height) - 6px));max-height:100%;min-width:0;min-height:0;margin:0;padding:7px 7px 5px;border:0;border-inline-start:3px solid var(--lesson-ink);background:var(--lesson-fill);color:var(--ink);border-radius:8px;display:flex;flex-direction:column;justify-content:flex-start;gap:3px}
+.calendar-surface .calendar-lanes{box-sizing:border-box;height:100%;padding:3px 3px 2px;gap:4px;grid-auto-columns:minmax(88px,1fr)}
+.calendar-surface .schedule .calendar-lanes .lesson{--lesson-fill:var(--tone-indigo);--lesson-ink:var(--tone-indigo-ink);height:max(0px,calc(var(--lesson-height) - 6px));max-height:100%;min-width:0;min-height:0;margin:0;padding:6px;border:0;border-inline-start:3px solid var(--lesson-ink);background:var(--lesson-fill);color:var(--ink);border-radius:6px;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;align-items:flex-start}
 .calendar-surface .schedule .lesson.teal{--lesson-fill:var(--tone-mint);--lesson-ink:var(--tone-mint-ink)}
 .calendar-surface .schedule .lesson.rose{--lesson-fill:var(--redbg);--lesson-ink:var(--red)}
 .calendar-surface .schedule .lesson.amber{--lesson-fill:var(--tone-peach);--lesson-ink:var(--tone-peach-ink)}
 .calendar-surface .schedule .lesson.blue{--lesson-fill:var(--tone-blue);--lesson-ink:var(--tone-blue-ink)}
 .calendar-surface .schedule .lesson.slate,.lesson-row.slate,.lesson-identity.slate{--lesson-fill:var(--sk-muted);--lesson-ink:var(--sub)}
 .calendar-surface .schedule .lesson.cancelled{--lesson-fill:var(--redbg);--lesson-ink:var(--red)}
-.calendar-surface .schedule .calendar-lesson-title{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;font-size:.81rem;flex-shrink:0}
-.calendar-surface .schedule .calendar-lanes .lesson small{flex-shrink:0;color:var(--sub);line-height:1.2;font-size:.7rem;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.calendar-surface .schedule .calendar-lesson-title{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;font-size:.84rem;flex-shrink:0}
+.calendar-surface .schedule .calendar-lanes .lesson small{flex-shrink:0;color:var(--sub);line-height:1.2;font-size:.75rem;max-width:100%;margin:0;overflow:hidden;text-overflow:ellipsis}
 .calendar-surface .schedule .lesson:hover{outline:2px solid var(--lesson-ink);outline-offset:-2px}
 /* Inline lesson chrome never participates in scrolling or changing body height. */
 .layout .lesson-host{padding-top:0;padding-bottom:0}
@@ -650,8 +650,8 @@ dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow
 .dashboard .priority-tasks .priority-row{background:transparent;border-radius:0;box-shadow:none;min-height:56px}
 .dashboard .priority-tasks .priority-row:hover{background:var(--hover);border-radius:8px}
 .dashboard .priority-tasks .dash-action-icon{width:36px;height:36px}
-.calendar-surface .schedule .calendar-lanes .lesson{border-radius:6px;padding:6px;gap:2px}
-.calendar-surface .schedule .calendar-lanes{padding:3px 3px 2px}
+
+
 .schedule .calendar-slot[data-count="0"]{background:var(--surface)}
 .schedule .calendar-slot[data-count="0"]:nth-child(even){background:var(--workspace)}
 .calendar-surface .schedule .day{border-radius:0}
@@ -697,3 +697,40 @@ dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow
 @media(min-width:1120px){.dashboard .daily-columns{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.dashboard .daily-columns:has(.daily-secondary:empty){grid-template-columns:minmax(0,1fr)}.layout[data-page=announcements] .announcement-feed{max-width:880px}}
 @media(max-width:900px){.dashboard .priority-tasks,.dashboard .dash-panel{padding:0 0 12px;border-radius:0}.dashboard .daily-columns{gap:16px}.dashboard .priority-main .dash-next{min-height:96px}.assessment-fields{padding:12px;gap:12px}.layout[data-page=settings] .quick-grid{grid-template-columns:minmax(0,1fr);gap:12px}.lesson-chrome .lesson-identity{padding:8px}.calendar-toolbar .calendar-filters .tabs__tab{font-size:12px}.layout .pagehead h1,.layout .dashboard .pagehead h1{font-size:1.8rem}}
 @media(max-width:380px){.assessment-fields{padding:8px}.assessment-fields .sk-segments button{padding:6px 4px;font-size:.8rem}.lesson-host .lesson-chrome .lesson-tabs>.tabs__tab{font-size:11px}.calendar-toolbar .calendar-filters .tabs__tab{font-size:11px}.layout .topbar .role-picker{flex-basis:112px;max-width:112px}.layout .topbar .role-field .sk-trigger{font-size:11px}.layout .pagehead h1,.layout .dashboard .pagehead h1{font-size:1.6rem}}
+
+/* Editorial rhythm shared by personal and operational screens. */
+.sidebar .nav-section{font-size:.72rem;font-weight:650;letter-spacing:.015em;margin:12px 0 2px;padding:0 12px;color:var(--sub)}
+.layout .pagehead,.layout .dashboard .pagehead{min-height:70px}
+.layout .pagehead>div:first-child{min-width:0}
+.layout .pagehead h1{overflow-wrap:break-word}
+.layout .topbar .crumb{color:var(--sub);font-weight:550}
+.lesson-row .time{display:grid;align-content:center;justify-items:start;gap:2px;line-height:1.2;font-variant-numeric:tabular-nums}
+.lesson-row .time strong{font-size:.83rem;color:var(--ink);font-weight:650;white-space:nowrap}
+.lesson-row .time small{font-size:.72rem;color:var(--sub);white-space:nowrap}
+.calendar-surface .lesson-list-mobile .lesson-open,.dashboard .dash-agenda .lesson-open{grid-template-columns:52px minmax(0,1fr) 18px}
+.calendar-surface .schedule .calendar-lanes{align-items:start}
+.calendar-surface .schedule .calendar-lanes .lesson:focus-visible{outline-offset:-2px}
+.calendar-surface .calendar-slot[data-count="1"] .calendar-lanes{grid-auto-columns:minmax(0,1fr);overflow-x:hidden}
+.calendar-surface .calendar-slot:not([data-count="0"]):not([data-count="1"]) .calendar-lanes{grid-auto-columns:minmax(100px,1fr)}
+.layout[data-page=results] .subject-panel .subject-open{padding:12px 4px;border-bottom:1px solid var(--separator)}
+.layout[data-page=results] .subject-panel .subject-open:last-child{border-bottom:0}
+.subject-grades .grade{background:var(--workspace);color:var(--ink);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.subject-grades .grade:last-child{background:var(--accentbg);color:var(--tone-indigo-ink);border-color:transparent}
+.layout[data-page=requests] .queue-row,.layout[data-page=documents] .listrow,.layout[data-page=substitutions] .substitution-row{min-height:64px;gap:12px;border-color:var(--separator)}
+.layout[data-page=documents] .listrow>.grow,.layout[data-page=substitutions] .substitution-row>.grow{min-width:0}
+.layout[data-page=people] .record-person .avatar{background:var(--workspace);color:var(--sub)}
+.layout[data-page=people] .record-name{font-weight:650;text-align:left}
+.layout[data-page=learning] .planner-day+.planner-day{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.layout[data-page=learning] .planner-item{gap:10px}
+.layout[data-page=learning] .planner-item.prepared .planner-open strong{text-decoration:line-through;text-decoration-color:var(--sub)}
+.layout[data-page=announcements] .announcement-card{grid-template-columns:40px minmax(0,1fr) auto 18px}
+.layout[data-page=announcements] .announcement-icon{width:40px;height:40px}
+.lp-next{background:var(--accentbg);color:var(--ink)}
+.lp-next strong{color:var(--ink)}
+.lp-next small{color:var(--sub)}
+.lp-next-icon{background:var(--surface);color:var(--tone-indigo-ink)}
+/* Inactive lesson tabs must remain legible even during pointer/keyboard transitions. */
+.lesson-host .lesson-tabs .tabs__tab:not([aria-current=page]){color:var(--sub);opacity:1;transition:none}
+.lesson-host .lesson-tabs .tabs__tab:not([aria-current=page]) span{color:var(--sub);opacity:1}
+.lesson-host .lesson-tabs .tabs__tab[aria-current=page] span{color:var(--tone-indigo-ink)}
+@media(max-width:900px){.layout .pagehead,.layout .dashboard .pagehead{min-height:60px}.calendar-surface .lesson-list-mobile .lesson-open,.dashboard .dash-agenda .lesson-open{grid-template-columns:46px minmax(0,1fr) 16px}.layout[data-page=learning] .planner-item,.layout[data-page=documents] .listrow,.layout[data-page=substitutions] .substitution-row{gap:8px}.layout[data-page=announcements] .announcement-card{grid-template-columns:36px minmax(0,1fr) 16px}.layout[data-page=announcements] .announcement-icon{width:36px;height:36px}}
