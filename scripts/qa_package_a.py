@@ -78,6 +78,7 @@ def run(engine, output, axe_path=None):
                         expect(p.locator('.sidebar [data-id=journal]')).to_have_attribute('aria-current','page')
                         expect(p.locator('.class-workspace')).to_be_visible()
                     expect(p.locator('h1')).to_be_visible()
+                shell_geometry={}
                 def reflow(label):
                     report['last_scenario']=label
                     for width in WIDTHS:
@@ -91,6 +92,11 @@ def run(engine, output, axe_path=None):
                         # Catch cross-library flex-basis explosions and clipped labels that horizontal reflow misses.
                         bad_fields=p.locator('.card>.choice-shell,.card>.field').evaluate_all("""xs=>xs.filter(e=>e.getClientRects().length&&e.querySelector('.sk-trigger')).flatMap(e=>{const r=e.getBoundingClientRect(),b=e.querySelector('.sk-trigger').getBoundingClientRect();return b.top-r.top>90?[{label:e.innerText.slice(0,80),gap:b.top-r.top}]:[]})""")
                         assert not bad_fields,(engine,label,width,'field layout',bad_fields)
+                        frame=p.evaluate("""()=>{const m=document.querySelector('#main'),t=document.querySelector('.topbar');if(!m||!t)return null;const r=m.getBoundingClientRect(),s=getComputedStyle(m),b=t.getBoundingClientRect();return [r.left+parseFloat(s.paddingLeft),r.right-parseFloat(s.paddingRight),b.height]}""")
+                        if frame:
+                            key=(p.locator('.layout').get_attribute('data-role'),width)
+                            old=shell_geometry.setdefault(key,frame)
+                            assert all(abs(a-b)<=2 for a,b in zip(old,frame)),(engine,label,width,'shell shifts',old,frame)
                         report['views'].append({'route':label,'width':width,'scroll':state['scroll']})
                 def dialog_geometry(label,kind):
                     for width,height in ((1440,900),(1024,768),(900,844),(390,844),(320,640)):
@@ -248,6 +254,7 @@ def run(engine, output, axe_path=None):
                     p.locator('.schedule-desktop [data-action=lesson-detail]').first.click()
                 expect(p.locator('#lesson-host #modal.inline-workspace')).to_be_visible()
                 expect(p.locator('.lesson-attendance-panel')).to_be_visible()
+                lesson_geometry={}
                 for tab in ('lesson-detail','lesson-grades','lesson-materials','lesson-assessment'):
                     p.set_viewport_size({'width':1440,'height':900})
                     if tab!='lesson-detail':p.locator('.lesson-tabs [data-action="'+tab+'"]').click()
@@ -261,11 +268,20 @@ def run(engine, output, axe_path=None):
                         assert p.locator('.lesson-tabs button').evaluate_all("xs=>xs.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44})"),(engine,tab,width,'lesson tabs')
                         if tab=='lesson-detail':
                             assert p.locator('.attendance-controls .status-btn').evaluate_all("xs=>xs.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44})"),(engine,width,'attendance targets')
+                        frame=p.evaluate("""()=>['#modal','#modal .modalhead','.lesson-chrome .lesson-identity','.lesson-chrome .lesson-tabs'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.x,r.y,r.width,r.height]})""")
+                        old=lesson_geometry.setdefault(width,frame)
+                        assert all(abs(a-b)<=2 for x,y in zip(old,frame) for a,b in zip(x,y)),(engine,tab,width,'lesson chrome shifts',old,frame)
                         capture(tab+'-workspace-'+str(width))
                     p.set_viewport_size({'width':1440,'height':900})
                     audit(tab+'-workspace')
                 p.locator('#modal .modalhead [data-action=close]').click()
                 expect(p.locator('#lesson-host')).to_be_hidden()
+                route('plan')
+                p.locator('.role-field .sk-trigger').click()
+                expect(p.locator('.role-field .sk-pop')).to_be_visible()
+                assert p.locator('.role-field .sk-pop').evaluate("""e=>{const r=e.getBoundingClientRect(),target=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(r.height/2,24));return e.contains(target)}"""),(engine,'role menu occluded')
+                p.keyboard.press('Escape')
+                expect(p.locator('.role-field .sk-pop')).to_be_hidden()
                 route('messages')
                 p.locator('[data-action=new-message]').click()
                 dialog_geometry('compose-message','drawer')
