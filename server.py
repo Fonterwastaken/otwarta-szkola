@@ -732,6 +732,16 @@ class Handler(BaseHTTPRequestHandler):
             from drafts import list_drafts
             try:return self.reply(200,list_drafts(self.server.store,*who,session_proof=(self.token(),self.server.auth_mode)))
             except SessionExpired:return self.reply(401,{'error':'Sesja wygasła'})
+        if p=='/api/command-status':
+            who=self.user()
+            if not who:return self.reply(401,{'error':'Sesja wygasła'})
+            key=parse_qs(urlparse(self.path).query).get('request_id',[''])[0]
+            if not 8<=len(key)<=100:return self.reply(400,{'error':'Nieprawidłowy identyfikator'})
+            try:s,u=self.server.store.authenticated_state(*who,(self.token(),self.server.auth_mode))
+            except SessionExpired:return self.reply(401,{'error':'Sesja wygasła'})
+            # Never disclose a receipt belonging to another workspace or actor.
+            confirmed=any(x['actor']==u['id'] and x['key']==key for x in s['command_receipts'])
+            return self.reply(200,{'confirmed':confirmed})
         if p=='/api/revision':
             who=self.user()
             if not who:return self.reply(401,{'error':'Sesja wygasła'})
