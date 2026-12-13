@@ -212,6 +212,16 @@ def command(s,u,a,d,*,grade_column=None):
         require(r=='director' and d.get('revision')==s['revision'],'Brak uprawnień lub zmiana danych')
         s['school']['lesson_minutes']=integer(d.get('minutes'),5,55)
         return {'ok':True}
+    if a=='recalculate_substitutions':
+        require(r=='director' and d.get('revision')==s['revision'],'Brak uprawnień lub zmiana danych')
+        require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
+        week=valid_date(d.get('week'));require(monday(week)==week,'Wybierz poniedziałek')
+        from substitution_engine import propose
+        dates=sorted({q['date'] for q in s['substitutions'] if q['status']=='draft' and monday(q['date'])==week})
+        require(dates,'Brak zastępstw do przeliczenia')
+        for dt in dates:propose(s,dt)
+        rows=[q for q in s['substitutions'] if q['status']=='draft' and monday(q['date'])==week]
+        return {'ready':sum(bool(q['teacher_id']) for q in rows),'missing':sum(not q['teacher_id'] for q in rows)}
     if a=='substitution_candidates':
         require(r=='director');q=find(s['substitutions'],d.get('id'));p=plan_record(s,q['plan_id'])
         return {'group_id':p['group_id'],'subject_id':p['subject_id'],'slot':p['slot'],'original_teacher':p['teacher_id'],'candidates':[{'id':x['id'],'name':x['name']} for x in candidates(s,p,q['date'])]}
