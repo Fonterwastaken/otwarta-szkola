@@ -48,3 +48,19 @@ The candidate prioritizes imminent unstaffed substitutions and oldest actionable
 
 ## Final P0 continuation
 Numeric shortcuts 1–6 work in the explicit sequential grade picker without changing free-form input. The conversation distinguishes sent and incoming messages, preserves the original thread heading and shows draft status. Native invalid fields expose linked inline error text; backend failures retain the form-level error. Task diagnostics are opt-in, in-memory and aggregate-only: explicit start, completion on the confirmed command, abandonment on tracked exit, and active-task state. They are not exhaustive funnel analytics or a human benchmark. Manual test protocol and exact-SHA device acceptance remain mandatory.
+
+## Moderated acceptance protocol — one session per role
+Use fictional demo data only, exact candidate SHA and a clean browser context per participant. Do not instruct the participant where to click; give the goal, then record success, time, actions, errors and whether help was required. Stop if private data appears. Use the optional tab-only measurement and export only aggregates after informed opt-in. The observer separately records the full task time (including reading/decision time); automated command latency is not a human task time.
+
+| Scenario | Starting screen | Goal and completion evidence | Target |
+|---|---|---|---|
+| Teacher — lesson | Home, during an actual scheduled demo lesson | Open lesson and see correct class/subject/room | 1 action |
+| Teacher — attendance | Editable lesson | Mark one student absent, undo, verify remaining state, save | 1 action to change |
+| Teacher — grading | Column parameters already saved | Enter 30 fictional results in sequence, review, save drafts, confirm publication separately | <60 s to enter and save drafts |
+| Student — result | Home | Open latest published grade and its context | <=1 action |
+| Parent — absence | Home with eligible day | Select day, supply reason, confirm, verify status | 3–4 actions plus typing |
+| Director — substitute | Home with unstaffed draft | Review correct day/lesson, choose eligible candidate, confirm publication | No duplicated data entry |
+| Secretary — admission | Home | Create synthetic pupil, choose class, verify profile; prepare a document from profile | One continuous workflow |
+| Recovery | Unsaved form, synthetic data | Lose connection, preserve input, retry, refresh after acknowledged save | No acknowledged data loss |
+
+Record device/browser, candidate SHA, task ID, pass/fail, seconds, count, help needed, observation and severity; no participant names or student data. Repeat on physical iOS Safari and Android Chrome, including keyboard open, 200% zoom where supported, screen reader and network interruption. Fix any lost work, impossible task, wrong recipient/child/lesson, accidental publication or inaccessible primary action before launch. The checklist is a protocol, not a signed-off result.
