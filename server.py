@@ -322,12 +322,20 @@ def command(s,u,a,d,*,grade_column=None):
         else:
             rows=d.get('rows');require(isinstance(rows,list) and 1<=len(rows)<=100 and all(isinstance(x,dict) for x in rows),'Nieprawidłowa lista')
             require(len({x.get('student_id') for x in rows})==len(rows),'Powtórzony uczeń')
+            publish=d.get('publish',False);require(type(publish) is bool,'Nieprawidłowa decyzja o publikacji')
+            if publish:
+                pending_ids={g['student_id'] for g in grades if not g['published']}|{row.get('student_id') for row in rows}
+                require(type(d.get('publish_count')) is int and d['publish_count']==len(pending_ids),'Liczba ocen do publikacji zmieniła się. Sprawdź kolumnę.')
             for row in rows:
                 old=next((x for x in grades if x['student_id']==row.get('student_id')),None)
                 require(not old or not old['published'],'Opublikowaną ocenę koryguj osobno')
                 require(not old or old['version']==row.get('version'),'Konflikt wersji oceny')
                 payload={k:row[k] for k in ('student_id','value','symbol','description') if k in row}
                 command(s,u,'save_grade',{**payload,'group_id':col['group_id'],'subject_id':col['subject_id'],'kind':col['kind'],'maximum':col['maximum'],'title':col['title'],'weight':col['weight'],'id':old['id'] if old else None,'version':old['version'] if old else None,'published':False,'comment':old.get('comment','') if old else ''},grade_column=col['id'])
+            if publish:
+                for g in s['grades']:
+                    if g.get('column_id')==col['id'] and not g['published']:
+                        s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'at':datetime.now(timezone.utc).isoformat()});g['published']=True;g['version']+=1
         col['version']+=1
         return {'column_id':col['id']}
     elif a=='bulk_grades':
