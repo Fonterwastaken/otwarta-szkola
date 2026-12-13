@@ -5,6 +5,7 @@ import {Select, SelectItem} from "@/components/base/select/select";
 import {Button} from "@/components/base/buttons/button";
 import {Chip} from "@/components/base/badges/chip";
 import {Counter} from "@/components/base/badges/counter";
+import {SegmentedControl, SegmentedControlItem} from "@/components/base/segmented-control/segmented-control";
 
 const mounted = new Map<HTMLElement, {root: ReturnType<typeof createRoot>; cleanup: ()=>void}>();
 let observer: MutationObserver | undefined;
@@ -61,6 +62,42 @@ function mountSelect(native: HTMLSelectElement, wrapper: HTMLElement, closeLegac
   draw();
 }
 function mountRole(native:HTMLSelectElement,wrapper:HTMLElement,closeLegacy:()=>void){mountSelect(native,wrapper,closeLegacy,true);}
+// React Aria owns visible toggle buttons. The native select remains the only
+// named control and the only source used by FormData/draft/revision logic.
+function mountSegments(native:HTMLSelectElement,wrapper:HTMLElement,label:string){
+  const host=document.createElement("div");
+  host.dataset.boarduiReactRoot="SegmentedControl";
+  host.className="bui-segment-host";
+  wrapper.append(host);
+  const root=createRoot(host);
+  observeUnmounts();
+  const keyFor=(value:string)=>"native:"+value;
+  const draw=()=>{
+    if(!host.isConnected)return;
+    const items=[...native.options].map(o=>({id:keyFor(o.value),value:o.value,label:o.textContent||o.value,disabled:o.disabled}));
+    const selected=items.find(o=>o.value===native.value);
+    root.render(<I18nProvider locale="pl-PL"><SegmentedControl
+      aria-label={label}
+      className="bui-segment-group"
+      isDisabled={native.disabled}
+      selectedKeys={selected?[selected.id]:[]}
+      onSelectionChange={keys=>{
+        const item=items.find(o=>keys.has(o.id)&&!o.disabled);
+        if(!item||item.value===native.value)return;
+        native.value=item.value;
+        native.dispatchEvent(new Event("input",{bubbles:true}));
+        if(native.isConnected)native.dispatchEvent(new Event("change",{bubbles:true}));
+      }}
+    >{items.map(item=><SegmentedControlItem key={item.id} id={item.id} data-value={item.value} isDisabled={item.disabled} className="bui-segment-item">{item.label}</SegmentedControlItem>)}</SegmentedControl></I18nProvider>);
+  };
+  const invalid=()=>host.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+  native.addEventListener("input",draw);native.addEventListener("change",draw);native.addEventListener("invalid",invalid);
+  (native as HTMLSelectElement & {_skSync?:()=>void})._skSync=draw;
+  const changes=new MutationObserver(draw);
+  changes.observe(native,{attributes:true,childList:true,subtree:true,characterData:true,attributeFilter:["disabled","selected","label","value"]});
+  mounted.set(host,{root,cleanup:()=>{changes.disconnect();native.removeEventListener("input",draw);native.removeEventListener("change",draw);native.removeEventListener("invalid",invalid);}});
+  draw();
+}
 // Export the genuine upstream components for staged migration; existing native workflow
 // components remain owned by app.js, never by two renderers at the same time.
-(globalThis as any).SkedioBoardUIReact={mountRole,mountSelect,Button,Chip,Counter,source:"c87984b6bb7cb691a1cd560e9ae2a75a7ffb6c89"};
+(globalThis as any).SkedioBoardUIReact={mountRole,mountSelect,mountSegments,Button,Chip,Counter,source:"c87984b6bb7cb691a1cd560e9ae2a75a7ffb6c89"};

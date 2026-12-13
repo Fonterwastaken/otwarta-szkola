@@ -855,3 +855,45 @@ input[type=checkbox],input[type=radio],progress{accent-color:var(--color-accent-
 .bui-field-popover [role=option][data-focused],.bui-field-popover [role=option][aria-selected=true]{background:var(--color-dropdown-item-hover-background)}
 @media(max-width:900px){.bui-field-popover [role=option]{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.bui-field-trigger,.bui-field-trigger *,.bui-field-popover{transition:none!important;animation:none!important}}
+
+/* V4 shared composition: original SegmentedControl and native form adapter.
+   Keep the existing DOM/form contracts; do not make a second visual track. */
+.sk-segments.bui-segments{display:block;width:100%;padding:0;border:0;background:transparent;min-height:44px}
+.bui-segment-host{width:100%;min-width:0;min-height:44px}
+.bui-segment-group{width:100%;min-width:0;display:flex;align-items:stretch;gap:2px}
+.bui-segment-group .bui-segment-item{flex:1 1 0;min-width:0;min-height:36px;padding:6px 8px;white-space:normal;overflow-wrap:normal;line-height:1.3}
+.sk-segments.bui-segments .bui-segment-item[aria-pressed=true]{background:transparent;box-shadow:none;color:var(--ink)}
+.assessment-fields>.field .sk-segments.bui-segments{display:block}
+.assessment-fields .bui-segment-group .bui-segment-item{min-height:44px}
+.field .bui-text-control:not(.sk-native){min-width:0;max-width:100%;width:100%;font-size:.875rem;line-height:1.45;font-weight:400;padding:10px 12px;border-radius:var(--radius-2lg);background:var(--color-background-tertiary-default);border:1px solid transparent;box-shadow:none}
+.field .bui-text-control:not(.sk-native):hover:not(:disabled){border-color:var(--color-border-button-hover)}
+.field .bui-text-control:not(.sk-native):focus{background:var(--color-background-tertiary-default);border-color:var(--color-border-button-active);outline:2px solid var(--focus);outline-offset:1px}
+.field .bui-text-control:not(.sk-native):disabled{background:var(--color-input-disabled-background,var(--workspace));color:var(--color-input-disabled-text,var(--sub));cursor:not-allowed}
+.field .bui-text-control[aria-invalid=true]{background:var(--color-background-tertiary-error,var(--redbg))}
+.field .bui-text-control::placeholder{color:var(--sub)}
+.field textarea.bui-text-control{min-height:104px;resize:vertical}
+.field .field-issue{font-size:.8rem;line-height:1.4;margin-top:3px;color:var(--red)}
+/* One visual hierarchy for dense information screens and empty states. */
+.layout .dashboard .family-stat,.layout .dashboard .dash-metric{box-shadow:none}
+.layout .dashboard .dash-panel,.layout .inbox-layout,.layout .record-panel,.layout .grade-panel,.layout .class-workspace{box-shadow:none}
+.layout .dashboard .daily-columns{gap:var(--space-6)}
+.layout .queue-row,.layout .listrow,.inbox-layout .inbox-row{min-width:0}
+.layout .queue-row>.grow,.layout .listrow>.grow,.inbox-layout .inbox-row>.grow{min-width:0;overflow-wrap:anywhere}
+.bui-table td,.bui-table th{font-size:.875rem}
+.bui-table td{font-weight:400}
+.bui-table tbody tr:focus-within{outline-offset:-2px}
+.layout .tablewrap{max-width:100%;overscroll-behavior-inline:contain}
+.layout .grade-matrix .column-entry{font-variant-numeric:tabular-nums}
+#modal[open] .modalhead,#modal[open] .modalfoot{gap:12px}
+#modal[open] .modalfoot>.btn{min-width:0}
+#modal[open] .modalbody .file-picker{min-height:48px}
+#modal[open] .modalbody .file-picker:hover{background:var(--color-background-primary-hover)}
+.sk-cal-grid button,.sk-cal-quick button,.sk-time button{border-radius:8px}
+.sk-cal-grid button[aria-pressed=true]{background:var(--accentbg);color:var(--tone-indigo-ink)}
+.sk-pop .sk-options button:focus-visible,.sk-cal-grid button:focus-visible{outline-offset:-2px}
+@media(max-width:900px){
+ .bui-segment-group .bui-segment-item{min-height:44px;padding-inline:5px}
+ .field .bui-text-control:not(.sk-native){font-size:1rem}
+ .layout .dashboard .daily-columns{gap:var(--space-4)}
+}
+@media(prefers-reduced-motion:reduce){.bui-segment-group,.bui-segment-group *,.bui-text-control{transition:none!important;animation:none!important}}
