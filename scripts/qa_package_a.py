@@ -290,6 +290,8 @@ def run(engine, output, axe_path=None):
                         assert p.locator('#lesson-host #modal').evaluate("e=>e.scrollWidth<=e.clientWidth+1"),(engine,tab,width,'lesson horizontal overflow')
                         assert p.locator('.lesson-tabs button').evaluate_all("xs=>xs.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44})"),(engine,tab,width,'lesson tabs')
                         if tab=='lesson-detail':
+                            rails=p.evaluate("""()=>{const r=document.querySelector('.lesson-chrome .lesson-identity').getBoundingClientRect(),b=document.querySelector('.lesson-topic-panel').getBoundingClientRect();return [Math.abs(r.left-b.left),Math.abs(r.right-b.right)]}""")
+                            assert max(rails)<=2,(engine,width,'lesson content rail',rails)
                             assert p.locator('.attendance-controls .status-btn').evaluate_all("xs=>xs.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44})"),(engine,width,'attendance targets')
                         frame=p.evaluate("""()=>['#modal','#modal .modalhead','.lesson-chrome .lesson-identity','.lesson-chrome .lesson-tabs'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.x,r.y,r.width,r.height]})""")
                         old=lesson_geometry.setdefault(width,frame)

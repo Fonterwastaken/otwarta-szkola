@@ -591,3 +591,31 @@ dialog.work-drawer{background:var(--surface);border-color:var(--line);box-shadow
 @media(max-width:540px){.announcement-card{grid-template-columns:36px minmax(0,1fr) 16px;gap:8px;padding:12px}.announcement-icon{width:36px;height:36px}.announcement-card>.ico{grid-column:3;grid-row:1}.announcement-card>.tag{grid-column:2;justify-self:start;grid-row:2}.announcement-copy{gap:4px}.announcement-copy>strong{font-size:1rem}.announcement-preview{font-size:.83rem}}
 
 @media(max-width:900px){.layout .mobile-nav{position:fixed;inset:auto 0 0 0}}
+
+/* Final visual pass: lesson header, body and footer share one exact rail.
+   Keep the inner scrolling area keyboard-focusable; outer document scrollbar remains native. */
+.lesson-host #modal[open].inline-workspace .modalbody{scrollbar-gutter:auto;scrollbar-width:none}
+.lesson-host #modal[open].inline-workspace .modalbody::-webkit-scrollbar{display:none}
+.lesson-host #modal[open].inline-workspace .modalbody:focus-visible{outline-offset:-2px;border-radius:4px}
+.lesson-tab-short{display:none}
+.lesson-host .lesson-chrome .lesson-tabs .lesson-tab-full,.lesson-host .lesson-chrome .lesson-tabs .lesson-tab-short{max-width:100%;overflow-wrap:normal}
+.lesson-attendance-panel #att-completion{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;background:var(--sk-muted);overflow:hidden}
+.lesson-attendance-panel #att-completion::-webkit-progress-bar{background:var(--sk-muted);border-radius:999px}
+.lesson-attendance-panel #att-completion::-webkit-progress-value{background:var(--accent);border-radius:999px}
+.lesson-attendance-panel #att-completion::-moz-progress-bar{background:var(--accent);border-radius:999px}
+.calendar-surface .schedule .calendar-exams{align-content:start;align-items:start;grid-auto-rows:max-content;max-height:min(180px,24dvh);overflow-y:auto;gap:4px}
+.calendar-surface .schedule .calendar-exams .calendar-exam{min-height:0;height:auto;padding:6px 7px;border-radius:8px;align-self:start;line-height:1.2}
+.calendar-surface .schedule .calendar-exams .calendar-exam strong{font-size:.77rem;line-height:1.25;font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.calendar-surface .schedule .calendar-exams .calendar-exam small{font-size:.69rem;line-height:1.2;margin-top:3px}
+.layout .topbar .role-picker{flex-basis:174px;max-width:174px}
+@media(max-width:900px){
+ .layout .topbar .role-picker{flex-basis:126px;max-width:126px}
+ .lesson-host .lesson-chrome .lesson-tabs.tabs__list{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .lesson-host .lesson-chrome .lesson-tabs .lesson-tab-full{display:none}
+ .lesson-host .lesson-chrome .lesson-tabs .lesson-tab-short{display:inline}
+ .lesson-host .lesson-chrome .lesson-tabs>.tabs__tab{min-height:44px;font-size:.74rem;line-height:1.15;padding:6px 3px}
+ .lesson-host #modal[open].inline-workspace .modalfoot{min-height:56px;gap:6px;flex-wrap:nowrap}
+ .lesson-host #modal[open].inline-workspace .modalfoot:has(>button[type=submit])>[data-action=close]{display:none}
+ .lesson-host #modal[open].inline-workspace .modalfoot>.btn.primary,.lesson-host #modal[open].inline-workspace .modalfoot>.lesson-next-save{flex:1 1 0;min-width:0}
+}
+@media(max-width:380px){.layout .topbar .role-picker{flex-basis:105px;max-width:105px}.lesson-host .lesson-chrome .lesson-tabs>.tabs__tab{font-size:.69rem;padding:5px 2px}}
