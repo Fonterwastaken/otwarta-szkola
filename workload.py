@@ -41,3 +41,14 @@ def alternatives(s,group_id,day,exclude=None):
         x=assessment_workload(s,group_id,dt,exclude)
         if not x['affected_count']:rows.append({'date':dt,'existing_max':x['existing_max'],'limit':x['limit']})
     return sorted(rows,key=lambda x:(x['existing_max'],x['date']))[:5]
+
+def calendar_workload(s,group_id,start,exclude=None):
+    from datetime import timedelta
+    from school_year import within_year,day_exception
+    base=date.fromisoformat(start);rows=[]
+    for i in range(42):
+        day=base+timedelta(days=i);dt=day.isoformat()
+        valid=within_year(s,dt)
+        result=assessment_workload(s,group_id,dt,exclude) if valid else {'existing_max':0,'affected_count':0}
+        rows.append({'date':dt,'in_year':valid,'school_day':valid and day.weekday()<5 and not day_exception(s,dt),'existing_max':result['existing_max'],'affected_count':result['affected_count']})
+    return rows

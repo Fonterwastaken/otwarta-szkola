@@ -35,6 +35,22 @@ class YearLifecycle(unittest.TestCase):
         s=self.store.get();dt=day_of(s['week'],7);self.cmd('director','calendar_day',{'date':dt,'label':'Dzień wolny','revision':s['revision']});n=self.store.get();v=calendar_view(n,find(n['users'],'student'),dt);self.assertTrue(all(l['cancelled'] and l['exception']=='Dzień wolny' for l in v['schedule'] if l['date']==dt));self.assertTrue(any(l['date']!=dt and not l['cancelled'] for l in v['schedule']));self.assertEqual(n['lessons'],s['lessons']);self.assertRaises(DomainError,self.cmd,'director','absence',{'teacher_id':'t1','date':dt});self.assertRaises(DomainError,self.cmd,'director','calendar_day',{'date':s['lessons'][0]['date'],'label':'X','revision':n['revision']});self.cmd('director','calendar_remove',{'date':dt,'revision':n['revision']});self.assertEqual(self.store.get()['calendar_days'],[])
     def test_future_batch_substitution_and_publish(self):
         s=self.store.get();dt=day_of(s['week'],7);self.cmd('director','absence_batch',{'date':dt,'teacher_ids':['t1','t3']});n=self.store.get();drafts=n['substitutions'];self.assertTrue(drafts);self.assertTrue(all(x['date']==dt for x in drafts));chosen=[q for q in drafts if q['teacher_id']];self.assertTrue(chosen);keys=[(find(n['schedule'],q['plan_id'])['slot'],q['teacher_id']) for q in chosen];self.assertEqual(len(keys),len(set(keys)));self.assertTrue(all(t not in ('t1','t3') for _,t in keys));v=calendar_view(n,find(n['users'],'director'),dt);self.assertEqual(len(v['substitutions']),len(drafts));rows=[{'id':q['id'],'teacher_id':q['teacher_id'],'cancelled':False} for q in chosen];bad=rows+[{'id':'bad','cancelled':True}];self.assertRaises(DomainError,self.cmd,'director','substitution_batch',{'revision':n['revision'],'rows':bad});self.assertEqual(self.store.get()['substitutions'],drafts);self.cmd('director','substitution_batch',{'revision':n['revision'],'rows':rows});n=self.store.get();self.assertTrue(all(find(n['substitutions'],q['id'])['status']=='published' for q in chosen));self.assertRaises(DomainError,self.cmd,'director','absence',{'teacher_id':chosen[0]['teacher_id'],'date':dt});self.cmd('director','substitute',{'id':chosen[0]['id'],'cancelled':True,'correct':True,'revision':n['revision']});self.assertTrue(find(self.store.get()['substitutions'],chosen[0]['id'])['cancelled'])
+    def test_recalculate_substitutions_preserves_published_and_scope(self):
+        s=self.store.get();dt=day_of(s['week'],7)
+        self.cmd('director','absence_batch',{'date':dt,'teacher_ids':['t1','t3']})
+        n=self.store.get();ready=[q for q in n['substitutions'] if q['teacher_id']]
+        self.assertTrue(ready)
+        first=ready[0];self.cmd('director','substitute',{'id':first['id'],'teacher_id':first['teacher_id'],'cancelled':False})
+        n=self.store.get();published=find(n['substitutions'],first['id']).copy()
+        self.assertTrue(any(q['status']=='draft' for q in n['substitutions']))
+        args={'week':dt,'revision':n['revision']}
+        self.assertRaises(DomainError,self.cmd,'teacher','recalculate_substitutions',args)
+        self.assertRaises(DomainError,self.cmd,'director','recalculate_substitutions',{**args,'revision':-1})
+        r=self.cmd('director','recalculate_substitutions',args);n=self.store.get()
+        self.assertEqual(find(n['substitutions'],first['id']),published)
+        drafts=[q for q in n['substitutions'] if q['status']=='draft'];self.assertEqual(r['ready']+r['missing'],len(drafts))
+        keys=[(find(n['schedule'],q['plan_id'])['slot'],q['teacher_id']) for q in n['substitutions'] if q['teacher_id']]
+        self.assertEqual(len(keys),len(set(keys)))
     def test_hours_count_only_recorded_lessons(self):
         s=self.store.get();r=self.cmd('director','hours_report',{'start':s['week'],'end':day_of(s['week'],4)});self.assertEqual(sum(x['lessons'] for x in r['rows']),len(s['lessons']));self.assertFalse(r['official']);self.assertRaises(DomainError,self.cmd,'student','hours_report',{'start':s['week'],'end':day_of(s['week'],4)})
     def test_cross_year_archive_old_format_cannot_roll(self):

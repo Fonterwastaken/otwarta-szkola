@@ -9,9 +9,21 @@ from seed import seed
 COLLECTIONS=('users','subjects','teachers','students','groups','rooms','requirements','schedule','schedule_history','lessons','grades','assessments','messages','requests','substitutions','absences','documents','personal_tasks','audit','enrollments','classifications','materials','terms','archives','appointments','outbox','import_jobs','command_receipts','conduct','calendar_days','promotion_decisions','message_attachments','curriculum','form_templates','grade_columns','school_tasks','learning_progress')
 DEFAULTS={'policy':{'scale':'numeric','profile':'liceum','term':'1','max_assessments_per_day':2},'preferences':{},'availability':[],'locks':[]}
 
+def migrate_grade_columns(s):
+    # Reconstruct only unambiguous series. Do not rewrite or reinterpret historical grades.
+    cols=s.setdefault('grade_columns',[]);known={x['id'] for x in cols};groups={}
+    for g in s.get('grades',[]):
+        if g.get('column_id') and g['column_id'] not in known:groups.setdefault(g['column_id'],[]).append(g)
+    for cid,rows in groups.items():
+        first=rows[0];meta=lambda g:(g.get('teacher_id'),g.get('group_id'),g.get('subject_id'),g.get('column_title',g['title']),g.get('column_weight',g['weight']),g.get('kind','numeric'),g.get('maximum'))
+        if len({meta(g) for g in rows})!=1 or len({g['student_id'] for g in rows})!=len(rows):continue
+        teacher,group,subject,title,weight,kind,maximum=meta(first)
+        if not all((teacher,group,subject,title)) or kind not in ('numeric','points','symbol','descriptive') or (kind=='points' and not maximum):continue
+        cols.append({'id':cid,'teacher_id':teacher,'group_id':group,'subject_id':subject,'title':title,'weight':weight,'kind':kind,'maximum':maximum,'assessment_id':None,'date':first['date'],'version':1})
 def upgrade(s):
     for key in COLLECTIONS:s.setdefault(key,[])
     for key,value in DEFAULTS.items():s.setdefault(key,json.loads(json.dumps(value)))
+    migrate_grade_columns(s)
     return s
 
 class Storage:

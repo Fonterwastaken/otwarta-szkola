@@ -1,7 +1,7 @@
 """Smoke check Render deployment or local managed container. Synthetic data only."""
 import argparse,http.client,json,urllib.parse
 
-def run(url,origin):
+def run(url,origin,expected_sha=None,probe_only=False):
     p=urllib.parse.urlsplit(url);cookies={}
     def request(path,data=None,jar=None,source=origin):
         jar=cookies if jar is None else jar
@@ -20,6 +20,15 @@ def run(url,origin):
     try:
         assert request('/api/ready')[0]==200
         assert request('/api/config')[1]['public_demo'] is True
+        status,version,_=request('/api/version');assert status==200 and version['synthetic_preview'] is True
+        if expected_sha:assert version['sha']==expected_sha.lower(), ('Deployment SHA mismatch',version['sha'],expected_sha)
+        print('Preview SHA:',version['sha'] or 'not supplied by build environment')
+        if probe_only:
+            assert p.scheme=='https', 'Public read-only probe requires HTTPS'
+            _,_,headers=request('/api/ready')
+            assert any(k.lower()=='strict-transport-security' for k,_ in headers)
+            print('PASS: HTTPS, readiness, synthetic-only mode, expected version; no workspace allocated')
+            return
         assert request('/api/demo-login',{'user':'teacher'},source='https://invalid.example')[0]==400
         status,_,headers=request('/api/demo-login',{'user':'teacher'});assert status==200
         assert any(k.lower()=='strict-transport-security' for k,_ in headers)
@@ -42,6 +51,7 @@ def run(url,origin):
         if cookies:request('/api/demo-reset',{})
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('url');p.add_argument('--origin',help='Only for testing behind a local simulated managed edge');a=p.parse_args();u=urllib.parse.urlsplit(a.url)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('url');p.add_argument('--origin',help='Only for testing behind a local simulated managed edge');p.add_argument('--expected-sha',help='Exact 40-character approved Git commit');p.add_argument('--probe-only',action='store_true',help='Read-only HTTPS checks; no synthetic login or state mutation');a=p.parse_args();u=urllib.parse.urlsplit(a.url)
     if u.scheme!='https' and (u.hostname not in ('127.0.0.1','localhost') or not a.origin):p.error('Public smoke checks require HTTPS')
-    run(a.url,a.origin or f'{u.scheme}://{u.netloc}')
+    if a.expected_sha and (len(a.expected_sha)!=40 or any(c not in '0123456789abcdefABCDEF' for c in a.expected_sha)):p.error('Invalid expected SHA')
+    run(a.url,a.origin or f'{u.scheme}://{u.netloc}',a.expected_sha,a.probe_only)

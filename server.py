@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
-from domain import DAYS,TIMES,STATUSES,monday,day_of,average,attendance_summary,solve_schedule,validate_schedule,week_pattern,pattern_rows
+from domain import DAYS,TIMES,STATUSES,monday,day_of,average,attendance_summary,solve_schedule,validate_schedule,week_pattern,pattern_rows,school_today,SCHOOL_TIMEZONE
 from seed import seed,ROLES
 from storage import Storage
 from scheduler import solve as advanced_solve
@@ -31,7 +31,7 @@ def find(rows,id):
     require(row is not None,'Nie znaleziono rekordu'); return row
 
 def uid(): return uuid.uuid4().hex[:16]
-def today(): return date.today().isoformat()
+def today(): return school_today().isoformat()
 def txt(v,n=200):
     require(isinstance(v,str) and 0<len(v.strip())<=n,'Nieprawidłowa długość tekstu'); return v.strip()
 def valid_date(v):
@@ -95,33 +95,57 @@ def base_projection(s,u):
 def projection(s,u):
     from extensions import extra_projection
     v=base_projection(s,u)
+    v['school_timezone']=SCHOOL_TIMEZONE
+    v['school_date']=today()
     v['me']={k:x for k,x in v['me'].items() if k not in ('password_hash','password_salt','oidc_issuer','oidc_sub')}
     if u['role'] in ('student','parent'):
         v['messages']=[{**m,'to':[u['id']] if m['from']!=u['id'] else m['to'],'read_by':[u['id']] if u['id'] in m['read_by'] else []} for m in v['messages']]
     if u['role'] in ('teacher','student','parent'):
         from extensions import plan_for
-        start=date.today()
-        ids=related_students(s,u);remaining=set(ids) if u['role']!='teacher' else {'teacher'}
-        future=[]
+        start=school_today()
+        ids=related_students(s,u);teacher=u['role']=='teacher';remaining=set(ids) if not teacher else {'teacher'}
+        future=[];next_day=[];plans={}
         for offset in range(1,29):
             dt=start+timedelta(days=offset);day=dt.isoformat()
             if dt.weekday()>4 or not within_year(s,day) or day_exception(s,day):continue
-            for p in sorted(plan_for(s,monday(day)),key=lambda x:x['slot']):
+            week=monday(day)
+            if week not in plans:plans[week]=sorted(plan_for(s,week),key=lambda x:x['slot'])
+            found=set()
+            for p in plans[week]:
                 if p['day']!=dt.weekday():continue
                 e=effective(s,p,day)
-                if e['cancelled']:continue
-                visible=remaining.intersection(p['student_ids']) if u['role']!='teacher' else remaining if e['teacher_id']==u.get('teacher_id') else set()
+                visible=remaining.intersection(p['student_ids']) if not teacher else remaining if e['teacher_id']==u.get('teacher_id') else set()
                 if not visible:continue
-                future.append({k:e[k] for k in ('id','date','slot','subject_id','room_id')}|{'student_ids':sorted(visible) if u['role']!='teacher' else []})
-                remaining-=visible
-                if not remaining:break
+                item={k:e[k] for k in ('id','date','slot','subject_id','room_id','group_id','teacher_id','changed','cancelled') if k in e}|{'student_ids':sorted(visible) if not teacher else []}
+                next_day.append(item)
+                if not e['cancelled']:
+                    new=visible-found
+                    if new:
+                        future.append({**item,'student_ids':sorted(new) if not teacher else []})
+                        found.update(new)
+            # Each child (or teacher) gets the whole first day with active lessons.
+            if found:
+                if not teacher:
+                    for item in next_day:
+                        if item['date']==day:item['student_ids']=[sid for sid in item['student_ids'] if sid in found]
+                remaining-=found
+            else:
+                next_day=[item for item in next_day if item['date']!=day]
             if not remaining:break
+        v['next_school_day_lessons']=[x for x in next_day if teacher or x['student_ids']]
         v['next_school_lessons']=future
     task_ids=related_students(s,u)
     v['school_tasks']=[x for x in s.get('school_tasks',[]) if (u['role']=='teacher' and x['teacher_id']==u.get('teacher_id') and can_teach(s,u,x['group_id'],x['subject_id'])) or u['role']=='director' or (u['role'] in ('student','parent') and not x.get('cancelled') and task_ids.intersection(x['student_ids']))]
     if u['role'] in ('student','parent'):
         v['school_tasks']=[{**x,'student_ids':[sid for sid in x['student_ids'] if sid in task_ids]} for x in v['school_tasks']]
     v['learning_progress']=[x for x in s.get('learning_progress',[]) if u['role']=='student' and x['student_id']==u.get('student_id')]
+    allowed={x['id'] for x in v['contacts']};v['contact_groups']=[]
+    if u['role'] in ('teacher','director','secretary'):
+        for g in v['groups']:
+            members=set(g['student_ids'])
+            for role,label in [('student','Uczniowie'),('parent','Opiekunowie')]:
+                recipients=[x['id'] for x in s['users'] if x['id'] in allowed and x['role']==role and (x.get('student_id') in members or members.intersection(x.get('children',[])))]
+                if recipients:v['contact_groups'].append({'name':g['name']+' · '+label,'ids':recipients,'count':len(recipients)})
     v['grade_columns']=[x for x in s.get('grade_columns',[]) if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id') and can_teach(s,u,x['group_id'],x['subject_id'])]
     v['teaching_assignments']=[{k:x[k] for k in ('group_id','subject_id','student_ids')} for x in s['requirements'] if u['role']=='teacher' and x['teacher_id']==u.get('teacher_id')]
     from attachments import project_attachments,binary_enabled
@@ -146,7 +170,7 @@ class Store(Storage):
             if not u:raise SessionExpired('Sesja wygasła')
             return s,u
     def change(self,user_id,action,data,tenant='demo',request_id=None,session_proof=None):
-        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_alternatives','organization_report','schedule_diagnostics','previous_attendance') or action in READ_ACTIONS
+        readonly=action in ('week_view','download_archive','export_xml','generate_schedule','download_attachment','assessment_workload','assessment_calendar','assessment_alternatives','organization_report','schedule_diagnostics','previous_attendance','substitution_candidates','preview_move_lesson') or action in READ_ACTIONS
         with (self.lock if not readonly and not self.pg else nullcontext()),self.connect() as c:
             if not self.pg:self.sql(c,'BEGIN' if readonly else 'BEGIN IMMEDIATE')
             elif readonly:self.sql(c,'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
@@ -165,6 +189,11 @@ class Store(Storage):
             before={k:copy.deepcopy(s[k]) for k in ('grades','messages','requests','assessments','documents')} if not readonly else {}
             result=command(s,u,action,data)
             if readonly:
+                return {'state':projection(s,u),'result':result}
+            if action in ('class_context','overview_seen'):
+                # Personal navigation is not a change to the school register.
+                if tenant.startswith('preview-'):require(len(json.dumps(s,ensure_ascii=False).encode())<=3*1024*1024,'Limit danych demonstracji. Zresetuj demo.')
+                self.write(c,tenant,s,baseline=baseline)
                 return {'state':projection(s,u),'result':result}
             s['revision']+=1
             from notifications import emit_events
@@ -198,6 +227,19 @@ def command(s,u,a,d,*,grade_column=None):
         require(r=='director' and d.get('revision')==s['revision'],'Brak uprawnień lub zmiana danych')
         s['school']['lesson_minutes']=integer(d.get('minutes'),5,55)
         return {'ok':True}
+    if a=='recalculate_substitutions':
+        require(r=='director' and d.get('revision')==s['revision'],'Brak uprawnień lub zmiana danych')
+        require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany')
+        week=valid_date(d.get('week'));require(monday(week)==week,'Wybierz poniedziałek')
+        from substitution_engine import propose
+        dates=sorted({q['date'] for q in s['substitutions'] if q['status']=='draft' and monday(q['date'])==week})
+        require(dates,'Brak zastępstw do przeliczenia')
+        for dt in dates:propose(s,dt)
+        rows=[q for q in s['substitutions'] if q['status']=='draft' and monday(q['date'])==week]
+        return {'ready':sum(bool(q['teacher_id']) for q in rows),'missing':sum(not q['teacher_id'] for q in rows)}
+    if a=='substitution_candidates':
+        require(r=='director');q=find(s['substitutions'],d.get('id'));p=plan_record(s,q['plan_id'])
+        return {'group_id':p['group_id'],'subject_id':p['subject_id'],'slot':p['slot'],'original_teacher':p['teacher_id'],'candidates':[{'id':x['id'],'name':x['name']} for x in candidates(s,p,q['date'])]}
     if a=='previous_attendance':
         # Only the effective teacher of this lesson may see a minimal attendance suggestion.
         require(r=='teacher')
@@ -238,11 +280,18 @@ def command(s,u,a,d,*,grade_column=None):
         require(not d.get('id') or old is not None,'Nie znaleziono oceny');require(not old or old['teacher_id']==own and old['student_id']==st['id'] and old['subject_id']==sub and old.get('group_id',group)==group and old['version']==d.get('version'),'Konflikt wersji lub brak uprawnień')
         row={'id':old['id'] if old else uid(),'student_id':st['id'],'subject_id':sub,'group_id':group,'teacher_id':own,'value':value,**detail,'weight':integer(d.get('weight'),1,10),'title':txt(d.get('title'),120),'comment':str(d.get('comment',''))[:1000],'date':old['date'] if old else today(),'published':bool(d.get('published')),'version':old['version']+1 if old else 1}
         if old and old.get('column_id'):
+            col=next((x for x in s.get('grade_columns',[]) if x['id']==old['column_id']),None)
+            if col:
+                require(row['kind']==col['kind'] and row['title']==col['title'] and row['weight']==col['weight'] and (col['kind']!='points' or row['maximum']==col['maximum']),'Skala i metadane muszą odpowiadać kolumnie')
+                require(not old['published'] or row['published'],'Opublikowany wynik kolumny musi pozostać opublikowany')
             row['column_id']=old['column_id'];row['column_title']=old.get('column_title',old['title']);row['column_weight']=old.get('column_weight',old['weight'])
         elif grade_column:
             row['column_id']=grade_column;row['column_title']=row['title'];row['column_weight']=row['weight']
         from grading import enrich
         enrich(s,d,row,old)
+        if old and old.get('column_id') and not grade_column:
+            col=next((x for x in s.get('grade_columns',[]) if x['id']==old['column_id']),None)
+            if col:col['version']+=1
         if old: s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(old),'at':datetime.now(timezone.utc).isoformat()});s['grades'].remove(old)
         s['grades'].append(row)
     elif a=='grading_policy':
@@ -266,11 +315,20 @@ def command(s,u,a,d,*,grade_column=None):
         require(d.get('version')==col['version'],'Kolumna została zmieniona. Odśwież dane.')
         grades=[g for g in s['grades'] if g.get('column_id')==col['id']]
         if a=='column_metadata':
-            require(not any(g['published'] for g in grades),'Kolumna zawiera opublikowane oceny')
             title=txt(d.get('title'),120);weight=integer(d.get('weight'),1,10)
+            published=[g for g in grades if g['published']]
+            reason=''
+            if published:
+                require(d.get('confirm_published') is True,'Potwierdź korektę opublikowanych ocen')
+                reason=txt(d.get('reason'),300).strip();require(bool(reason),'Podaj powód korekty')
+                require(d.get('published_count')==len(published),'Liczba opublikowanych ocen zmieniła się')
+                # Published classifications are official decisions, not automatically recalculated.
+                require(weight==col['weight'] or not any(g.get('published') and g.get('subject_id')==col['subject_id'] and g.get('student_id') in {x['student_id'] for x in published} for g in s.get('classifications',[])),'Opublikowano klasyfikację. Zmiana wagi wymaga osobnego rozstrzygnięcia.')
+            if title==col['title'] and weight==col['weight']:return {'column_id':col['id']}
+            s['audit'].append({'id':uid(),'actor':u['id'],'action':'column_metadata_previous','record':copy.deepcopy(col),'reason':reason,'at':datetime.now(timezone.utc).isoformat()})
             col['title']=title;col['weight']=weight
             for g in grades:
-                s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'at':datetime.now(timezone.utc).isoformat()});g['title']=title;g['weight']=weight;g['column_title']=title;g['column_weight']=weight;g['version']+=1
+                s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'reason':reason,'at':datetime.now(timezone.utc).isoformat()});g['title']=title;g['weight']=weight;g['column_title']=title;g['column_weight']=weight;g['version']+=1
         elif a=='publish_grade_column':
             require(any(not g['published'] for g in grades),'Brak szkiców w kolumnie')
             for g in grades:
@@ -279,12 +337,20 @@ def command(s,u,a,d,*,grade_column=None):
         else:
             rows=d.get('rows');require(isinstance(rows,list) and 1<=len(rows)<=100 and all(isinstance(x,dict) for x in rows),'Nieprawidłowa lista')
             require(len({x.get('student_id') for x in rows})==len(rows),'Powtórzony uczeń')
+            publish=d.get('publish',False);require(type(publish) is bool,'Nieprawidłowa decyzja o publikacji')
+            if publish:
+                pending_ids={g['student_id'] for g in grades if not g['published']}|{row.get('student_id') for row in rows}
+                require(type(d.get('publish_count')) is int and d['publish_count']==len(pending_ids),'Liczba ocen do publikacji zmieniła się. Sprawdź kolumnę.')
             for row in rows:
                 old=next((x for x in grades if x['student_id']==row.get('student_id')),None)
                 require(not old or not old['published'],'Opublikowaną ocenę koryguj osobno')
                 require(not old or old['version']==row.get('version'),'Konflikt wersji oceny')
                 payload={k:row[k] for k in ('student_id','value','symbol','description') if k in row}
                 command(s,u,'save_grade',{**payload,'group_id':col['group_id'],'subject_id':col['subject_id'],'kind':col['kind'],'maximum':col['maximum'],'title':col['title'],'weight':col['weight'],'id':old['id'] if old else None,'version':old['version'] if old else None,'published':False,'comment':old.get('comment','') if old else ''},grade_column=col['id'])
+            if publish:
+                for g in s['grades']:
+                    if g.get('column_id')==col['id'] and not g['published']:
+                        s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'at':datetime.now(timezone.utc).isoformat()});g['published']=True;g['version']+=1
         col['version']+=1
         return {'column_id':col['id']}
     elif a=='bulk_grades':
@@ -294,18 +360,29 @@ def command(s,u,a,d,*,grade_column=None):
             require(isinstance(row,dict),'Nieprawidłowy wynik')
             fields={k:v for k,v in row.items() if k in ('student_id','value','kind','maximum','symbol','description','comment')}
             command(s,u,'save_grade',{**d,**fields,'id':None,'retake_of':None},grade_column=column)
+        from storage import migrate_grade_columns
+        migrate_grade_columns(s)
         return {'column_id':column,'count':len(rows)}
     elif a=='publish_grades':
         require(r=='teacher');group=d.get('group_id');sub=d.get('subject_id');require(can_teach(s,u,group,sub));
+        changed_columns=set()
         for g in s['grades']:
             if g['teacher_id']==own and g['group_id']==group and g['subject_id']==sub and not g['published']:
-                s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'at':datetime.now(timezone.utc).isoformat()});g['published']=True;g['version']+=1
+                s['audit'].append({'id':uid(),'actor':u['id'],'action':'grade_previous','record':copy.deepcopy(g),'at':datetime.now(timezone.utc).isoformat()});g['published']=True;g['version']+=1;changed_columns.add(g.get('column_id'))
+        for col in s.get('grade_columns',[]):
+            if col['id'] in changed_columns:col['version']+=1
     elif a=='assessment_alternatives':
         from workload import alternatives
         require(can_teach(s,u,d.get('group_id'),d.get('subject_id')))
         exclude=d.get('id')
         if exclude:require(find(s['assessments'],exclude)['teacher_id']==own)
         return alternatives(s,d['group_id'],valid_date(d.get('date')),exclude)
+    elif a=='assessment_calendar':
+        from workload import calendar_workload
+        require(can_teach(s,u,d.get('group_id'),d.get('subject_id')))
+        exclude=d.get('id')
+        if exclude:require(find(s['assessments'],exclude)['teacher_id']==own)
+        return calendar_workload(s,d['group_id'],valid_date(d.get('start')),exclude)
     elif a=='assessment_workload':
         from workload import assessment_workload
         require(can_teach(s,u,d.get('group_id'),d.get('subject_id')))
@@ -329,14 +406,21 @@ def command(s,u,a,d,*,grade_column=None):
             s['assessments'].append(row)
     elif a=='send_message':
         allowed={x['id'] for x in projection(s,u)['contacts']};to=d.get('to');
+        title=d.get('title');
         if d.get('thread_id'):
             thread=[m for m in s['messages'] if m.get('thread_id',m['id'])==d['thread_id'] and (m['from']==u['id'] or u['id'] in m['to'])];require(thread,'Nie znaleziono wątku');participants={v for m in thread for v in [m['from'],*m['to']]};allowed&=participants
-        require(isinstance(to,list) and 1<=len(to)<=20 and set(to)<=allowed,'Niedozwolony odbiorca');s['messages'].append({'id':uid(),'from':u['id'],'to':list(set(to)),'title':txt(d.get('title')),'body':txt(d.get('body'),5000),'date':today(),'read_by':[],'kind':'announcement' if r=='director' and d.get('kind')=='announcement' else 'message','thread_id':d.get('thread_id') or uid()})
+            if not title:title='Re: '+thread[0]['title'].removeprefix('Re: ')[:110]
+        require(isinstance(to,list) and 1<=len(to)<=20 and all(isinstance(x,str) for x in to) and set(to)<=allowed,'Niedozwolony odbiorca');s['messages'].append({'id':uid(),'from':u['id'],'to':list(dict.fromkeys(to)),'title':txt(title),'body':txt(d.get('body'),5000),'date':today(),'read_by':[],'kind':'announcement' if r=='director' and d.get('kind')=='announcement' else 'message','thread_id':d.get('thread_id') or uid()})
         from attachments import add_attachments
         add_attachments(s,s['messages'][-1],d.get('attachments',[]))
     elif a=='download_attachment':
         from attachments import download_attachment
         return download_attachment(s,u,d.get('id'))
+    elif a=='read_thread':
+        rows=[m for m in s['messages'] if m.get('thread_id',m['id'])==d.get('id') and (m['from']==u['id'] or u['id'] in m['to'])]
+        require(rows,'Nie znaleziono wątku')
+        for m in rows:
+            if u['id'] in m['to'] and u['id'] not in m['read_by']:m['read_by'].append(u['id'])
     elif a=='read_message':
         m=find(s['messages'],d.get('id'));require(u['id'] in m['to']);
         if u['id'] not in m['read_by']: m['read_by'].append(u['id'])
@@ -368,7 +452,7 @@ def command(s,u,a,d,*,grade_column=None):
     elif a=='substitute':
         require(r=='director');q=find(s['substitutions'],d.get('id'));require(q['status']=='draft' or d.get('correct') is True and d.get('revision')==s['revision'],'Zmiana już opublikowana — wymagana aktualna korekta');p=plan_record(s,q['plan_id']);require(within_year(s,q['date']) and not day_exception(s,q['date']),'Dzień bez zajęć');cancelled=d.get('cancelled') is True;t=d.get('teacher_id');require(cancelled or t in {x['id'] for x in candidates(s,p,q['date'])},'Nauczyciel niedostępny lub bez kwalifikacji');require(not any(l['plan_id']==p['id'] and l['date']==q['date'] for l in s['lessons']),'Lekcja ma już dokumentację');previous=q.get('teacher_id');
         if q['status']=='published':s['audit'].append({'id':uid(),'actor':u['id'],'action':'substitution_previous','record':copy.deepcopy(q),'at':today()})
-        q.update(teacher_id=p['teacher_id'] if cancelled else t,cancelled=cancelled,status='published');receivers=[x['id'] for x in s['users'] if x.get('teacher_id') in {v for v in (t,p['teacher_id'],previous) if v is not None} or x.get('student_id') in p['student_ids'] or set(x.get('children',[]))&set(p['student_ids'])];s['messages'].append({'id':uid(),'from':u['id'],'to':receivers,'title':'Zmiana planu','body':f"{q['date']} · {p['group_id']} · {'Odwołanie' if cancelled else 'Zastępstwo'}",'date':today(),'read_by':[],'kind':'announcement'})
+        q.update(teacher_id=p['teacher_id'] if cancelled else t,cancelled=cancelled,status='published');receivers=[x['id'] for x in s['users'] if x.get('teacher_id') in {v for v in (t,p['teacher_id'],previous) if v is not None} or x.get('student_id') in p['student_ids'] or set(x.get('children',[]))&set(p['student_ids'])];s['messages'].append({'id':uid(),'from':u['id'],'to':receivers,'title':'Zmiana planu','body':f"{q['date']} · {p['group_id']} · {'Odwołanie' if cancelled else 'Zastępstwo'}",'date':today(),'read_by':[],'kind':'announcement','plan_target':{'id':p['id'],'date':q['date']}})
     elif a in ('organization_report','schedule_diagnostics'):
         require(r=='director');from planning import organization,diagnostics
         return organization(s) if a=='organization_report' else diagnostics(s,d.get('pattern','all'))
@@ -412,10 +496,12 @@ def command(s,u,a,d,*,grade_column=None):
                 if lock.get('pattern','all') not in ('all',pattern):continue
                 row=next(x for x in pattern_rows(s['schedule'],pattern) if all(x.get(k)==lock.get(k) for k in lock_keys));new_locks.append(copy.deepcopy(row))
         s['locks']=new_locks
-    elif a=='move_lesson':
-        require(r=='director');p=find(s['schedule'],d.get('id'));require(d.get('revision')==s['revision'],'Plan zmienił się');require(not any(x['id']==p['id'] for x in s['locks']),'Najpierw odblokuj lekcję')
+    elif a in ('move_lesson','preview_move_lesson'):
+        require(r=='director');require(not any(x['year']==s['school']['year'] for x in s['archives']),'Rok zarchiwizowany');p=find(s['schedule'],d.get('id'));require(d.get('revision')==s['revision'],'Plan zmienił się');require(not any(x['id']==p['id'] for x in s['locks']),'Najpierw odblokuj lekcję')
         start=max(s['week'],day_of(monday(today()),7));require(within_year(s,day_of(start,4)),'Zmiana poza rokiem szkolnym');require(not any(l['date']>=start for l in s['lessons']) and not any(q['date']>=start for q in s['substitutions']),'Przyszła dokumentacja lub zastępstwa wymagają rozstrzygnięcia')
-        rows=copy.deepcopy(s['schedule']);candidate=find(rows,p['id']);candidate.update(day=integer(d.get('day'),0,4),slot=integer(d.get('slot'),0,7),room_id=d.get('room_id'));errors=validate_schedule(rows,{t['id']:t for t in s['teachers']},{v['id']:v for v in s['rooms']},s['availability']);require(not errors,'; '.join(errors))
+        rows=copy.deepcopy(s['schedule']);candidate=find(rows,p['id']);candidate.update(day=integer(d.get('day'),0,4),slot=integer(d.get('slot'),0,7),room_id=d.get('room_id'));errors=validate_schedule(rows,{t['id']:t for t in s['teachers']},{v['id']:v for v in s['rooms']},s['availability'])
+        if a=='preview_move_lesson':return {'valid':not errors,'errors':errors,'start_week':start,'revision':s['revision']}
+        require(not errors,'; '.join(errors))
         if start>s['week']:
             s['schedule_history'].append({'week':s['week'],'schedule':copy.deepcopy(s['schedule'])});s['week']=start;mapping={x['id']:uid() for x in rows}
             for x in rows:x['id']=mapping[x['id']]
@@ -428,10 +514,17 @@ def command(s,u,a,d,*,grade_column=None):
         from school_admin import leave_school
         return leave_school(s,u,d)
     elif a=='add_student':
-        require(r=='secretary');name=txt(d.get('name'),100);group=find(s['groups'],d.get('group_id'));number=max([x['number'] for x in s['students'] if x['class_id']==group['id']]+[0])+1;st={'id':uid(),'name':name,'class_id':group['id'],'number':number,'active':True};s['students'].append(st);group['student_ids'].append(st['id']);
-        for x in s['requirements']+s['schedule']:
-            if x['group_id']==group['id']:x['student_ids'].append(st['id'])
-        require(not validate_schedule(s['schedule'],{t['id']:t for t in s['teachers']},{v['id']:v for v in s['rooms']}),'Przekroczona pojemność sal')
+        require(r=='secretary');name=txt(d.get('name'),100);group=find(s['groups'],d.get('group_id'));number=max([x['number'] for x in s['students'] if x['class_id']==group['id']]+[0])+1;st={'id':uid(),'name':name,'class_id':group['id'],'number':number,'active':True}
+        # Stage independent rosters: seed/solver rows may share the same list.
+        # Validate before mutating any school records.
+        def with_student(row):
+            return {**row,'student_ids':[*row['student_ids'],st['id']]} if row['group_id']==group['id'] else row
+        schedule=[with_student(x) for x in s['schedule']]
+        require(not validate_schedule(schedule,{t['id']:t for t in s['teachers']},{v['id']:v for v in s['rooms']}),'Przekroczona pojemność sal')
+        s['students'].append(st);group['student_ids']=[*group['student_ids'],st['id']]
+        s['requirements']=[with_student(x) for x in s['requirements']]
+        s['schedule']=schedule
+        return {'student_id':st['id']}
     elif a=='document':
         require(r=='secretary');st=find(s['students'],d.get('student_id'));kind=txt(d.get('type'),100);s['documents'].append({'id':uid(),'student_id':st['id'],'type':kind,'date':today(),'body':f"DEMONSTRACJA – DOKUMENT NIEOFICJALNY\n{kind}\nUczeń: {st['name']}\nOddział: {st['class_id']}\n{s['school']['name']}",'status':'Szkic','version':1,'created_by':u['id']})
     elif a in ('school_task_save','school_task_cancel'):
@@ -445,7 +538,7 @@ def command(s,u,a,d,*,grade_column=None):
             group=d.get('group_id');sub=d.get('subject_id')
             require(can_teach(s,u,group,sub) and (not old or (group,sub)==(old['group_id'],old['subject_id'])))
             dt=valid_date(d.get('date'));require(within_year(s,dt) and dt>=today(),'Termin musi przypadać w aktualnym roku szkolnym')
-            roster=next(x['student_ids'] for x in s['requirements'] if x['teacher_id']==own and x['group_id']==group and x['subject_id']==sub)
+            roster=old['student_ids'] if old else next(x['student_ids'] for x in s['requirements'] if x['teacher_id']==own and x['group_id']==group and x['subject_id']==sub)
             row={'id':old['id'] if old else uid(),'teacher_id':own,'group_id':group,'subject_id':sub,'student_ids':list(roster),'title':txt(d.get('title'),120),'description':txt(d.get('description'),2000),'date':dt,'cancelled':False,'version':old['version']+1 if old else 1}
             if old:s['school_tasks'].remove(old)
             s.setdefault('school_tasks',[]).append(row)
@@ -466,14 +559,56 @@ def command(s,u,a,d,*,grade_column=None):
         require(r=='student');s['personal_tasks'].append({'id':uid(),'owner':u['id'],'title':txt(d.get('title')),'date':valid_date(d.get('date')),'done':False})
     elif a=='toggle_task':
         t=find(s['personal_tasks'],d.get('id'));require(t['owner']==u['id']);t['done']=not t['done']
+    elif a=='overview_seen':
+        require(r in ('student','parent','teacher'));at=d.get('at');require(isinstance(at,str) and len(at)<=40,'Nieprawidłowy czas')
+        try:seen=datetime.fromisoformat(at.replace('Z','+00:00'))
+        except ValueError:raise DomainError('Nieprawidłowy czas') from None
+        require(seen.tzinfo is not None and seen<=datetime.now(timezone.utc),'Nieprawidłowy czas')
+        sid=d.get('student_id');require(r=='teacher' and sid is None or r in ('parent','student') and sid in ids,'Brak dostępu do ucznia')
+        pref=s['preferences'].setdefault(u['id'],{});markers=pref.setdefault('overview_seen',{});key=sid or 'self';prior=markers.get(key,'');stamp=seen.astimezone(timezone.utc).isoformat();markers[key]=max(prior,stamp)
+        return {'ok':True}
+    elif a=='class_context':
+        require(r=='teacher');pair=d.get('pair');require(isinstance(pair,str) and pair.count('|')==1,'Nieprawidłowy przydział');group,subject=pair.split('|');require(can_teach(s,u,group,subject),'Brak przydziału')
+        view=d.get('view');sort=d.get('sort','roster');term=d.get('term','all');require(view in ('journal','grades','assessments','class-attendance','class-roster','class-materials') and sort in ('roster','name','number'),'Nieprawidłowy widok');require(isinstance(term,str) and len(term)<=24,'Nieprawidłowy okres')
+        pref=s['preferences'].setdefault(u['id'],{});contexts=pref.setdefault('class_contexts',{});contexts.pop(pair,None);contexts[pair]={'view':view,'sort':sort,'term':term};pref['class_contexts']=dict(list(contexts.items())[-40:]);pref['last_class']=pair
+        return {'ok':True}
+    elif a=='favorite_class':
+        require(r=='teacher');pair=d.get('pair');require(isinstance(pair,str) and pair.count('|')==1,'Nieprawidłowy przydział')
+        group,subject=pair.split('|');require(can_teach(s,u,group,subject),'Brak przydziału')
+        pref=s['preferences'].setdefault(u['id'],{});old=pref.get('favorite_classes',[])
+        pref['favorite_classes']=[x for x in old if x!=pair] if pair in old else [pair,*old][:12]
     elif a=='preferences':
         theme=d.get('theme','light');require(theme in ('light','dark'));previous=s['preferences'].get(u['id'],{});kinds=d.get('notification_kinds',previous.get('notification_kinds',['grades','messages','requests','plan','assessments']));require(isinstance(kinds,list) and all(isinstance(k,str) and k in ('grades','messages','requests','plan','assessments') for k in kinds),'Nieprawidłowe preferencje')
         import re
         start=d.get('quiet_start',previous.get('quiet_start',''));end=d.get('quiet_end',previous.get('quiet_end',''));require(isinstance(start,str) and isinstance(end,str) and ((start==end=='') or (bool(re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]',start)) and bool(re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]',end)) and start!=end)),'Ustaw obie różne godziny ciszy lub pozostaw puste')
-        s['preferences'][u['id']]={'theme':theme,'large':bool(d.get('large')),'notifications':bool(d.get('notifications',True)),'notification_kinds':list(dict.fromkeys(kinds)),'quiet_start':start,'quiet_end':end}
+        s['preferences'][u['id']]={**previous,'theme':theme,'large':bool(d.get('large')),'notifications':bool(d.get('notifications',True)),'notification_kinds':list(dict.fromkeys(kinds)),'quiet_start':start,'quiet_end':end}
     elif a=='import_students':
-        require(r=='secretary');raw=txt(d.get('csv'),20000);reader=csv.DictReader(io.StringIO(raw));require(reader.fieldnames==['name','group_id'],'Nagłówki CSV: name,group_id');rows=list(reader);require(1<=len(rows)<=100,'Maksymalnie 100 wierszy');require(len({(x['name'],x['group_id']) for x in rows})==len(rows),'Duplikaty w pliku');existing={(x['name'],x['class_id']) for x in s['students']};require(not any((x['name'],x['group_id']) in existing for x in rows),'Uczeń już istnieje');
-        for row in rows: command(s,u,'add_student',row)
+        require(r=='secretary');raw=txt(d.get('csv'),20000).lstrip('\ufeff')
+        try:
+            reader=csv.DictReader(io.StringIO(raw),strict=True)
+            require(reader.fieldnames==['name','group_id'],'Nagłówki CSV: name,group_id')
+            rows=[]
+            for row in reader:
+                line=reader.line_num
+                require(set(row)=={'name','group_id'} and all(isinstance(v,str) for v in row.values()),f'Wiersz {line}: oczekiwano dwóch pól')
+                require(0<len(row['name'].strip())<=100 and row['group_id'].strip(),f'Wiersz {line}: podaj imię i nazwisko oraz klasę')
+                rows.append((line,{'name':row['name'].strip(),'group_id':row['group_id'].strip()}))
+                require(len(rows)<=100,'Maksymalnie 100 wierszy')
+        except csv.Error as e:
+            raise DomainError(f'Niepoprawny CSV, wiersz {reader.line_num}: {e}') from None
+        require(rows,'Brak uczniów w pliku')
+        known_groups={x['id'] for x in s['groups']}
+        existing={(x['name'].strip().casefold(),x['class_id']) for x in s['students']}
+        seen=set()
+        for line,row in rows:
+            key=(row['name'].casefold(),row['group_id'])
+            require(row['group_id'] in known_groups,f'Wiersz {line}: nieznany oddział')
+            require(key not in seen,f'Wiersz {line}: duplikat w pliku')
+            require(key not in existing,f'Wiersz {line}: uczeń o tym imieniu i nazwisku już istnieje w oddziale')
+            seen.add(key)
+        for line,row in rows:
+            try:command(s,u,'add_student',row)
+            except DomainError as e:raise DomainError(f'Wiersz {line}: {e}') from None
         return {'imported':len(rows)}
     else:
         from extensions import execute
@@ -565,6 +700,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlparse(self.path).path
         if p=='/api/health':return self.reply(200,{'status':'ok','mode':'demo' if self.server.demo else 'authenticated-test'})
+        if p=='/api/version':
+            value=os.environ.get('SKEDIO_RELEASE_SHA') or os.environ.get('RENDER_GIT_COMMIT','')
+            sha=value.lower() if len(value)==40 and all(c in '0123456789abcdefABCDEF' for c in value) else None
+            return self.reply(200,{'sha':sha,'synthetic_preview':self.server.public_demo})
         if p=='/api/ready':
             try:
                 with self.server.store.connect() as c:self.server.store.sql(c,'SELECT 1').fetchone()
@@ -593,6 +732,16 @@ class Handler(BaseHTTPRequestHandler):
             from drafts import list_drafts
             try:return self.reply(200,list_drafts(self.server.store,*who,session_proof=(self.token(),self.server.auth_mode)))
             except SessionExpired:return self.reply(401,{'error':'Sesja wygasła'})
+        if p=='/api/command-status':
+            who=self.user()
+            if not who:return self.reply(401,{'error':'Sesja wygasła'})
+            key=parse_qs(urlparse(self.path).query).get('request_id',[''])[0]
+            if not 8<=len(key)<=100:return self.reply(400,{'error':'Nieprawidłowy identyfikator'})
+            try:s,u=self.server.store.authenticated_state(*who,(self.token(),self.server.auth_mode))
+            except SessionExpired:return self.reply(401,{'error':'Sesja wygasła'})
+            # Never disclose a receipt belonging to another workspace or actor.
+            confirmed=any(x['actor']==u['id'] and x['key']==key for x in s['command_receipts'])
+            return self.reply(200,{'confirmed':confirmed})
         if p=='/api/revision':
             who=self.user()
             if not who:return self.reply(401,{'error':'Sesja wygasła'})

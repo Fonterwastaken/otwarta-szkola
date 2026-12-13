@@ -1,6 +1,10 @@
-# Skedio v1.0 RC2 — Free Public Preview
+# Skedio V2 — School workspace preview
 
 **Synthetic demonstration only. Do not enter real pupil data.**
+
+V2 combines the teacher's lesson and class workspaces, grades, parent/student daily workflows, messaging, calendar and school operations. The release candidate and its acceptance gates are documented in [V2 status](docs/V2_STATUS.md), [Package A QA](docs/QA_PACKAGE_A.md) and [final release checklist](docs/FINAL_RELEASE_CHECKLIST.md). All required engineering and external review gates must pass before sharing an exact candidate. Free hosting is a synthetic, ephemeral preview, not a production school journal.
+
+## Historical RC2 deployment notes
 
 RC2 adds a zero-cost Render deployment profile, managed-origin checks, Secure cookies, a bounded scheduler and a fresh isolated database on every process start. See [free deployment](docs/FREE_DEPLOYMENT.md), [current status](docs/STATUS.md) and [release gates](docs/RELEASE_GATES.md).
 

@@ -1,14 +1,22 @@
 """Pure domain functions for Skedio. No personal data or network access."""
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from math import isfinite
 
 DAYS = ['Poniedziałek','Wtorek','Środa','Czwartek','Piątek']
 TIMES = ['08:00','08:55','09:50','10:45','11:40','12:35','13:30','14:25']
 STATUSES = {'present','absent','late','excused','exempt'}
 
+SCHOOL_TIMEZONE = 'Europe/Warsaw'
+
+def school_today(now=None):
+    instant=now or datetime.now(timezone.utc)
+    if instant.tzinfo is None:raise ValueError('School clock requires an aware instant')
+    return instant.astimezone(ZoneInfo(SCHOOL_TIMEZONE)).date()
+
 def monday(value=None):
-    day = date.fromisoformat(value) if value else date.today()
+    day = date.fromisoformat(value) if value else school_today()
     return (day-timedelta(days=day.weekday())).isoformat()
 
 def day_of(week, offset):

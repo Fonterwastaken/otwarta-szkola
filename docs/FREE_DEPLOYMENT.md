@@ -29,7 +29,7 @@ Use `git config user.name` and `git config user.email` if Git has no identity (o
 gh pr checks $branch --repo $repo --watch --fail-fast
 ```
 
-Review all three jobs (full-engineering, preview-tls, free-host) in https://github.com/Fonterwastaken/otwarta-szkola/actions. Resolve failures; do not bypass CI. After review and all required jobs pass:
+Review all six jobs (full-engineering, preview-tls, free-host, ux-acceptance Chromium, Firefox and WebKit) in https://github.com/Fonterwastaken/otwarta-szkola/actions. Resolve failures; do not bypass CI. After review and all required jobs pass:
 
 ```powershell
 gh pr merge $branch --repo $repo --merge --delete-branch
@@ -58,7 +58,9 @@ From the cloned source in PowerShell, replace the example by your **assigned** U
 ```powershell
 $url = 'https://YOUR-ASSIGNED-HOST.onrender.com'
 Invoke-RestMethod "$url/api/ready"
-python deploy/free_smoke.py $url
+$sha = (git rev-parse HEAD).Trim()
+python deploy/free_smoke.py $url --expected-sha $sha --probe-only
+python deploy/free_smoke.py $url --expected-sha $sha
 ```
 
 Expected: `PASS: managed origin, Secure cookies, isolation, grades, MILP schedule, health`. This uses two disposable synthetic workspaces, validates an actual generated schedule, and resets both. On failure inspect service Logs and correct cause; do not publish just because the health endpoint responds.

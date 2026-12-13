@@ -4,7 +4,7 @@ title: "[Feedback]: "
 body:
   - type: markdown
     attributes:
-      value: "To publiczne zgłoszenie. Używaj wyłącznie fikcyjnych danych. Nie zamieszczaj nazwisk, danych uczniów, haseł ani zrzutów zawierających dane osobowe."
+      value: "To publiczne zgłoszenie. Używaj wyłącznie fikcyjnych danych. Nie zamieszczaj nazwisk, danych uczniów, haseł ani zrzutów zawierających dane osobowe. Podatności zgłaszaj prywatnie, zgodnie z SECURITY.md; nie publikuj szczegółów umożliwiających wykorzystanie błędu."
   - type: dropdown
     id: category
     attributes:

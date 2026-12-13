@@ -1,10 +1,10 @@
-from domain import monday, day_of, solve_schedule
+from domain import monday, day_of, solve_schedule, school_today
 from datetime import date
 
 ROLES={'student':'Uczeń','parent':'Rodzic','teacher':'Nauczyciel','director':'Dyrekcja','secretary':'Sekretariat','admin':'Administrator'}
 
 def seed():
-    week=monday(); now=date.today(); start=now.year if now.month>=9 else now.year-1
+    now=school_today(); week=monday(now.isoformat()); start=now.year if now.month>=9 else now.year-1
     users=[{'id':'student','name':'Aleksander Mazur','role':'student','student_id':'s1'}, {'id':'parent','name':'Marta Mazur','role':'parent','children':['s1','s5']}, {'id':'teacher','name':'Anna Kowalska','role':'teacher','teacher_id':'t1'}, {'id':'teacher2','name':'Piotr Nowak','role':'teacher','teacher_id':'t2'}, {'id':'director','name':'Ewa Wiśniewska','role':'director'}, {'id':'secretary','name':'Maria Zielińska','role':'secretary'}, {'id':'admin','name':'Administrator demo','role':'admin'}]
     subjects=[{'id':'math','name':'Matematyka','color':'indigo'},{'id':'pol','name':'Język polski','color':'rose'},{'id':'phys','name':'Fizyka','color':'teal'},{'id':'eng','name':'Język angielski','color':'blue'},{'id':'it','name':'Informatyka','color':'amber'},{'id':'hist','name':'Historia','color':'slate'}]
     teachers=[{'id':'t1','name':'Anna Kowalska','subjects':['math','phys']},{'id':'t2','name':'Piotr Nowak','subjects':['math','it']},{'id':'t3','name':'Joanna Lis','subjects':['pol','hist']},{'id':'t4','name':'Magdalena Wójcik','subjects':['eng','hist']},{'id':'t5','name':'Tomasz Pawlak','subjects':['phys','it']}]
