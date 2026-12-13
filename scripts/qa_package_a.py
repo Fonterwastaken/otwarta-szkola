@@ -109,6 +109,8 @@ def run(engine, output, axe_path=None):
                             expect(p.locator('#group')).to_have_value('')
                             assert p.locator('.calendar-slot').evaluate_all('(xs)=>xs.reduce((n,x)=>n+Number(x.dataset.count),0)')==p.evaluate('S.schedule.length')
                         if role in ('director','secretary') and id=='year':
+                            section=p.locator('[data-action=workspace-section][data-id="Zestawienia klasyfikacji"]')
+                            if section.count():section.click()
                             reports=p.locator('[data-collection=reports]')
                             if reports.count():
                                 rows=reports.locator('[data-workspace-row]')
@@ -159,7 +161,7 @@ def run(engine, output, axe_path=None):
                     p.evaluate("document.documentElement.dataset.large='false';document.documentElement.dataset.theme='light'")
                     # A newly configured school or empty account must be usable without fixtures.
                     # Keep actual role and person identity; change only the browser projection.
-                    p.evaluate("""()=>{window.qaSavedState=S;window.qaSavedPage=page;window.qaSavedClassView=classView;S={...S};for(const k of ['schedule','schedule_history','requirements','grades','grade_columns','lessons','assessments','groups','classifications','materials','school_tasks','learning_progress','notifications','messages','requests','documents','personal_tasks','teaching_assignments','substitutions','absences','next_school_lessons'])S[k]=[];classView='journal'}""")
+                    p.evaluate("""()=>{window.qaSavedState=S;window.qaSavedPage=page;window.qaSavedClassView=classView;S={...S};for(const k of ['schedule','schedule_history','requirements','grades','grade_columns','lessons','assessments','groups','classifications','materials','school_tasks','learning_progress','notifications','messages','requests','documents','personal_tasks','teaching_assignments','substitutions','absences','next_school_lessons','next_school_day_lessons'])S[k]=[];classView='journal'}""")
                     for id in routes:
                         p.set_viewport_size({'width':320,'height':844})
                         p.evaluate("(id)=>{page=id;render()}",id)
