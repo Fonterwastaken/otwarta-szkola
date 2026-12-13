@@ -437,3 +437,14 @@ html{scrollbar-gutter:stable}
 .landing-auth .role-panel h1{font-size:1.65rem;letter-spacing:-.035em}
 @media(max-width:900px){.landing-public .landing-nav{padding:16px 20px}.landing-page{padding:0 20px 32px}.landing-hero{grid-template-columns:1fr;gap:28px;padding:34px 0}.landing-public .landing-intro h1{font-size:clamp(2.5rem,7vw,3.8rem)}.landing-product{max-width:640px}.landing-public .role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.landing-benefits{gap:20px}.landing-footer{max-width:1220px}}
 @media(max-width:540px){.landing-public .landing-nav{padding:12px 16px}.landing-nav nav{gap:12px}.landing-nav nav a{font-size:.78rem}.landing-nav .brand{font-size:1.3rem}.landing-page{padding:0 16px 24px}.landing-hero{padding:24px 0 28px;gap:24px}.landing-public .landing-intro h1{font-size:clamp(2.25rem,8.5vw,3.1rem);margin-bottom:12px}.landing-public .landing-intro>p:not(.landing-note){font-size:1rem;margin-bottom:18px}.landing-cta{gap:6px;align-items:stretch;flex-direction:column}.landing-cta .landing-primary{width:100%;justify-content:center}.landing-secondary{justify-content:center}.landing-note,.landing-public .landing-intro>.landing-note{text-align:center;margin-top:6px}.landing-product{grid-template-columns:minmax(0,1fr)}.lp-sidebar{display:none}.lp-content{padding:14px}.landing-public .role-panel{padding:16px;gap:12px}.landing-public .role-grid{grid-template-columns:1fr}.landing-public .role-choice{min-height:62px}.landing-benefits{grid-template-columns:1fr;gap:20px;padding-top:28px}.landing-benefits article>.ico{margin-bottom:4px}.lp-lesson{grid-template-columns:38px 3px minmax(0,1fr) auto;gap:6px}}
+
+/* Actual actions are visually distinct from informational rows. */
+.dash-event-action{width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);font:inherit;min-height:54px;gap:12px}
+.dash-event-action:last-child{border-bottom:0}
+.dash-event-action:hover{background:var(--workspace)}
+.dash-event-action>.ico{width:16px;flex-shrink:0;color:var(--sub)}
+.dash-panel .priority-row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;min-height:58px;padding-inline:0}
+.dash-panel .priority-row:last-child{border-bottom:0}
+.dash-panel .priority-row:hover{background:var(--workspace)}
+.layout .preview-banner{font-size:.77rem;line-height:1.3}
+@media(max-width:900px){.dash-event-action{min-height:54px}.dash-panel .priority-row{min-height:56px}}
