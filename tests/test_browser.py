@@ -595,11 +595,19 @@ class Browser(unittest.TestCase):
                     p.locator('.sk-segments:has(#people-status) button[data-value=inactive]').click()
                     expect(p.locator('#people-count')).to_have_text('0 wyników')
                     p.locator('.sk-segments:has(#people-status) button[data-value=all]').click()
-                    p.locator('.sk-field-control:has(#people-group) .sk-trigger').click()
-                    p.locator('.sk-field-control:has(#people-group) [data-sk-value="4B"]').click()
+                    def choose_group(value):
+                        field=p.locator('.sk-field-control:has(#people-group)')
+                        label=field.locator('#people-group option').evaluate_all('(xs,v)=>xs.find(o=>o.value===v).textContent',value)
+                        field.locator('.sk-trigger').click()
+                        if field.locator('[data-boardui-react-root=Select]').count():
+                            p.locator('.bui-field-popover').get_by_role('option',name=label,exact=True).click()
+                        else:
+                            field.locator('[data-sk-value="'+value+'"]').click()
+                        expect(p.locator('#people-group')).to_have_value(value)
+                    choose_group('4B')
                     self.assertTrue(p.locator('.records-table tbody tr:visible').evaluate_all("(xs)=>xs.length>0&&xs.every(x=>x.dataset.peopleGroup==='4B')"))
-                    p.locator('.sk-field-control:has(#people-group) .sk-trigger').click()
-                    p.locator('.sk-field-control:has(#people-group) [data-sk-value=""]').click()
+                    choose_group('')
+                    self.assertGreater(p.locator('.records-table tbody tr:visible').count(),0)
                     p.evaluate("window.dispatchEvent(new Event('offline'))")
                     expect(p.locator('#connection-status')).to_be_visible()
                     p.evaluate("window.dispatchEvent(new Event('online'))")

@@ -362,6 +362,9 @@ def run(engine, output, axe_path=None):
                 expect(p.locator('select[name=theme]')).to_have_value('dark')
                 theme.locator('button[data-value=light]').click()
                 expect(p.locator('select[name=theme]')).to_have_value('light')
+                expect(theme.locator('button[data-value=light]')).to_have_attribute('aria-pressed','true')
+                expect(p.locator('#prefs .bui-checkbox').first).to_be_visible()
+                assert p.locator('#prefs').evaluate("f=>new FormData(f).getAll('theme').length===1"), 'duplicate theme form control'
                 route('messages')
                 p.locator('[data-action=new-message]').click()
                 dialog_geometry('compose-message','drawer')

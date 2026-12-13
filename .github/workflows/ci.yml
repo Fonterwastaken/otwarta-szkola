@@ -18,7 +18,7 @@ jobs:
           POSTGRES_DB: skedio_ci
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U ci_admin"
+          --health-cmd "pg_isready -U ci_admin -d skedio_ci"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
