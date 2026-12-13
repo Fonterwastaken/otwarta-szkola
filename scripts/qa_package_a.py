@@ -362,9 +362,11 @@ def run(engine, output, axe_path=None):
                 expect(theme).to_be_visible()
                 theme.locator('button[data-value=dark]').click()
                 expect(p.locator('select[name=theme]')).to_have_value('dark')
+                expect(theme.get_by_role('radio',name='Ciemny')).to_have_attribute('aria-checked','true')
                 theme.locator('button[data-value=light]').click()
                 expect(p.locator('select[name=theme]')).to_have_value('light')
-                expect(theme.locator('button[data-value=light]')).to_have_attribute('aria-pressed','true')
+                expect(theme.get_by_role('radio',name='Jasny')).to_have_attribute('aria-checked','true')
+                expect(theme.get_by_role('radio',name='Ciemny')).to_have_attribute('aria-checked','false')
                 expect(p.locator('#prefs .bui-checkbox').first).to_be_visible()
                 assert p.locator('#prefs').evaluate("f=>new FormData(f).getAll('theme').length===1"), 'duplicate theme form control'
                 route('messages')

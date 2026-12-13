@@ -23,3 +23,6 @@ Existing G2–G7 in RELEASE_GATES.md remain mandatory: legal operator, school ag
 
 ## Scope freeze
 Do not start a fifth redesign because of subjective style changes. First close concrete acceptance failures. Preserve fast teacher flows, student/parent overview, registry filters, communication and keyboard navigation. New features require evidence from school users. A public synthetic demo does not authorize real data.
+
+## School conversation candidate — 15 December 2026
+PR #12 exact head db911a7 is green and is an ancestor of the V4 branch (zero commits behind at b90f88d). The latter head passed free-host and preview-tls; its Chromium/Firefox UX test incorrectly expected aria-pressed on a React Aria radio. The correction tests aria-checked on both options and still checks native form values, with matching selected-state CSS. Full candidate acceptance remains open. Use the already deployed V3 as a fallback for moderated synthetic demonstrations, not as evidence of V4 acceptance. See [school demo protocol](SCHOOL_DEMO.md). Do not use real pupil data.
