@@ -132,3 +132,30 @@ class PolishWorkflows(unittest.TestCase):
         self.assertEqual(school_today(datetime(2026,12,12,23,30,tzinfo=timezone.utc)).isoformat(),'2026-12-13')
         self.assertEqual(school_today(datetime(2026,7,10,22,30,tzinfo=timezone.utc)).isoformat(),'2026-07-11')
         self.assertEqual(school_today(datetime(2026,12,12,22,30,tzinfo=timezone.utc)).isoformat(),'2026-12-12')
+
+    def test_next_school_day_is_complete_child_scoped_and_skips_holidays(self):
+        from datetime import date,timedelta
+        from unittest.mock import patch
+        from extensions import calendar_view
+        s=upgrade(seed());monday=date.fromisoformat(s['week']);start=monday-timedelta(days=1)
+        holiday=monday.isoformat();s['calendar_days']=[{'id':holiday,'date':holiday,'label':'Dzień wolny','kind':'no_lessons'}]
+        with patch('server.school_today',return_value=start):
+            for actor in ('student','parent','teacher'):
+                u=next(x for x in s['users'] if x['id']==actor);v=projection(s,u)
+                rows=v['next_school_day_lessons']
+                self.assertTrue(rows)
+                self.assertTrue(all(x['date']>holiday for x in rows))
+                if actor=='teacher':
+                    self.assertTrue(all(x['teacher_id']==u['teacher_id'] for x in rows))
+                    self.assertEqual(len({x['date'] for x in rows}),1)
+                else:
+                    allowed={x['id'] for x in v['students']}
+                    self.assertTrue(all(set(x['student_ids'])<=allowed for x in rows))
+                    for sid in allowed:
+                        actual=[x for x in rows if sid in x['student_ids']]
+                        self.assertTrue(actual)
+                        self.assertEqual(len({x['date'] for x in actual}),1)
+                        self.assertTrue(any(not x['cancelled'] for x in actual))
+                        dt=date.fromisoformat(actual[0]['date']);week=(dt-timedelta(days=dt.weekday())).isoformat()
+                        expected=[x for x in calendar_view(s,u,week)['schedule'] if x['date']==actual[0]['date'] and sid in x['student_ids']]
+                        self.assertEqual({x['id'] for x in actual},{x['id'] for x in expected})
