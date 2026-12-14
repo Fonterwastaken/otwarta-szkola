@@ -18,7 +18,7 @@ jobs:
           POSTGRES_DB: skedio_ci
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U ci_admin"
+          --health-cmd "pg_isready -U ci_admin -d skedio_ci"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -40,6 +40,10 @@ jobs:
           GRANT CONNECT ON DATABASE skedio_ci TO skedio;
           GRANT USAGE, CREATE ON SCHEMA public TO skedio;
           SQL
+      - name: Build original BoardUI React components
+        run: npm install --no-audit --no-fund --ignore-scripts --package-lock=false && npm run build:boardui
+      - name: Verify pinned BoardUI source conversion
+        run: python scripts/build_boardui.py --check
       - name: JavaScript syntax gate
         run: node --check web/app.js && node --check web/features.js && node --check web/sw.js
       - name: Full test suite — no skipped tests
@@ -129,6 +133,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Build original BoardUI React components
+        run: npm install --no-audit --no-fund --ignore-scripts --package-lock=false && npm run build:boardui
       - name: Python syntax preflight
         run: python -m py_compile scripts/qa_package_a.py tests/test_browser.py
       - run: python -m pip install playwright tzdata

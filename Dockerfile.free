@@ -1,3 +1,10 @@
+FROM node:22-bookworm-slim AS boardui
+WORKDIR /build
+COPY package.json ./
+COPY frontend ./frontend
+COPY vendor/boardui ./vendor/boardui
+RUN npm install --no-audit --no-fund --ignore-scripts --package-lock=false && npm run build:boardui
+
 FROM python:3.12-slim
 WORKDIR /app
 ARG SKEDIO_RELEASE_SHA
@@ -7,6 +14,7 @@ COPY requirements-free.txt ./
 RUN pip install --no-cache-dir -r requirements-free.txt
 COPY *.py ./
 COPY web ./web
+COPY --from=boardui /build/web/boardui-runtime.css /build/web/boardui-react.js /build/web/boardui-recipes.js ./web/
 USER 10001:10001
 EXPOSE 10000
 CMD ["python","start_free.py"]

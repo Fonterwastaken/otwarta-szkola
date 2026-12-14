@@ -100,6 +100,8 @@ def projection(s,u):
     v['me']={k:x for k,x in v['me'].items() if k not in ('password_hash','password_salt','oidc_issuer','oidc_sub')}
     if u['role'] in ('student','parent'):
         v['messages']=[{**m,'to':[u['id']] if m['from']!=u['id'] else m['to'],'read_by':[u['id']] if u['id'] in m['read_by'] else []} for m in v['messages']]
+    # A school-wide notice must not disclose the audience or read receipts to other recipients.
+    v['messages']=[{**m,'to':[u['id']],'read_by':[u['id']] if u['id'] in m['read_by'] else []} if m.get('schoolwide') and m['from']!=u['id'] else m for m in v['messages']]
     if u['role'] in ('teacher','student','parent'):
         from extensions import plan_for
         start=school_today()
@@ -404,11 +406,17 @@ def command(s,u,a,d,*,grade_column=None):
             row={'id':old['id'] if old else uid(),'teacher_id':own,'group_id':d['group_id'],'subject_id':d['subject_id'],'date':dt,'type':d['type'],'title':txt(d.get('title')),'scope':str(d.get('scope',''))[:2000],'version':old.get('version',1)+1 if old else 1,'override_reason':reason}
             if old:s['audit'].append({'id':uid(),'actor':u['id'],'action':'assessment_previous','record':copy.deepcopy(old),'at':today()});s['assessments'].remove(old)
             s['assessments'].append(row)
+    elif a=='publish_announcement':
+        require(r=='director','Ogłoszenia szkolne publikuje dyrekcja')
+        recipients=[x['id'] for x in s['users'] if x['id']!=u['id'] and x.get('active',True) and x['role'] in ('student','parent','teacher','director','secretary')]
+        row={'id':uid(),'from':u['id'],'to':recipients,'title':txt(d.get('title'),120),'body':txt(d.get('body'),5000),'date':today(),'read_by':[],'kind':'announcement','schoolwide':True,'thread_id':uid()}
+        s['messages'].append(row)
+        return {'id':row['id']}
     elif a=='send_message':
         allowed={x['id'] for x in projection(s,u)['contacts']};to=d.get('to');
         title=d.get('title');
         if d.get('thread_id'):
-            thread=[m for m in s['messages'] if m.get('thread_id',m['id'])==d['thread_id'] and (m['from']==u['id'] or u['id'] in m['to'])];require(thread,'Nie znaleziono wątku');participants={v for m in thread for v in [m['from'],*m['to']]};allowed&=participants
+            thread=[m for m in s['messages'] if m.get('thread_id',m['id'])==d['thread_id'] and (m['from']==u['id'] or u['id'] in m['to'])];require(thread,'Nie znaleziono wątku');require(all(m.get('kind')!='announcement' for m in thread),'Ogłoszenia nie są rozmowami');participants={v for m in thread for v in [m['from'],*m['to']]};allowed&=participants
             if not title:title='Re: '+thread[0]['title'].removeprefix('Re: ')[:110]
         require(isinstance(to,list) and 1<=len(to)<=20 and all(isinstance(x,str) for x in to) and set(to)<=allowed,'Niedozwolony odbiorca');s['messages'].append({'id':uid(),'from':u['id'],'to':list(dict.fromkeys(to)),'title':txt(title),'body':txt(d.get('body'),5000),'date':today(),'read_by':[],'kind':'announcement' if r=='director' and d.get('kind')=='announcement' else 'message','thread_id':d.get('thread_id') or uid()})
         from attachments import add_attachments
@@ -759,7 +767,7 @@ class Handler(BaseHTTPRequestHandler):
                 except (DomainError,ValueError,TypeError) as e:return self.reply(400,{'error':str(e)})
             else:state=projection(s,u)
             state['demo_login']=self.server.demo;state['public_demo']=self.server.public_demo;return self.reply(200,state)
-        files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/heroui.css':('heroui.css','text/css; charset=utf-8'),'/design.css':('design.css','text/css; charset=utf-8'),'/manifest.webmanifest':('manifest.webmanifest','application/manifest+json'),'/icon.svg':('icon.svg','image/svg+xml'),'/sw.js':('sw.js','text/javascript; charset=utf-8'),'/features.js':('features.js','text/javascript; charset=utf-8'),'/vault.js':('vault.js','text/javascript; charset=utf-8')}
+        files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript; charset=utf-8'),'/style.css':('style.css','text/css; charset=utf-8'),'/boardui.css':('boardui.css','text/css; charset=utf-8'),'/boardui-runtime.css':('boardui-runtime.css','text/css; charset=utf-8'),'/boardui-react.js':('boardui-react.js','text/javascript; charset=utf-8'),'/boardui-recipes.js':('boardui-recipes.js','text/javascript; charset=utf-8'),'/design.css':('design.css','text/css; charset=utf-8'),'/manifest.webmanifest':('manifest.webmanifest','application/manifest+json'),'/icon.svg':('icon.svg','image/svg+xml'),'/sw.js':('sw.js','text/javascript; charset=utf-8'),'/features.js':('features.js','text/javascript; charset=utf-8'),'/vault.js':('vault.js','text/javascript; charset=utf-8')}
         if p in files:
             f,m=files[p];return self.reply(200,(WEB/f).read_bytes(),m)
         return self.reply(404,{'error':'Nie znaleziono'})

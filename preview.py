@@ -2,7 +2,7 @@
 No external identity providers, actual pupil data, or cross-visitor role switching.
 """
 import hashlib,secrets,time
-from seed import seed
+from seed import preview_seed
 from storage import upgrade
 
 TTL=7200
@@ -30,7 +30,7 @@ def allocate(store,max_workspaces=MAX_WORKSPACES):
     with store.lock,store.connect() as c:
         store.sql(c,'BEGIN IMMEDIATE');cleanup(store,c,now)
         if store.sql(c,'SELECT COUNT(*) FROM demo_workspaces').fetchone()[0]>=max_workspaces:raise ValueError('Limit aktywnych demonstracji. Spróbuj później.')
-        store.insert(c,tenant,upgrade(seed()))
+        store.insert(c,tenant,upgrade(preview_seed()))
         store.sql(c,'INSERT INTO demo_workspaces VALUES (?,?,?)',(tenant,digest(token),now+TTL))
     return tenant,token
 

@@ -10,6 +10,21 @@ class Core(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory();self.store=Store(str(Path(self.tmp.name)/'test.sqlite'))
     def tearDown(self): self.tmp.cleanup()
     def cmd(self,who,action,data): return self.store.change(who,action,data)
+    def test_schoolwide_announcement_permissions_and_read_scope(self):
+        for actor in ('teacher','student','parent','secretary','admin'):
+            self.assertRaises(DomainError,self.cmd,actor,'publish_announcement',{'title':'Komunikat','body':'Treść'})
+        self.cmd('director','publish_announcement',{'title':'Ogłoszenie całej szkoły','body':'Fikcyjna treść'})
+        s=self.store.get();m=s['messages'][-1]
+        self.assertTrue(m['schoolwide'])
+        self.assertEqual(set(m['to']),{u['id'] for u in s['users'] if u['role']!='admin' and u['id']!='director' and u.get('active',True)})
+        for actor in ('teacher','student','parent','secretary'):
+            v=projection(s,find(s['users'],actor));row=next(x for x in v['messages'] if x['id']==m['id'])
+            self.assertEqual(row['to'],[actor]);self.assertEqual(row['read_by'],[])
+        self.assertRaises(DomainError,self.cmd,'student','send_message',{'to':['director'],'thread_id':m['thread_id'],'body':'Odpowiedź'})
+        self.cmd('student','read_message',{'id':m['id']})
+        s=self.store.get();self.assertIn('student',s['messages'][-1]['read_by'])
+        v=projection(s,find(s['users'],'teacher'));self.assertEqual(next(x for x in v['messages'] if x['id']==m['id'])['read_by'],[])
+
     def test_seed_and_solver(self):
         s=self.store.get();t={x['id']:x for x in s['teachers']};r={x['id']:x for x in s['rooms']};self.assertEqual(len(s['schedule']),38);self.assertEqual(validate_schedule(s['schedule'],t,r),[])
         solved=solve_schedule(s['requirements'],t,r);self.assertEqual(solved['status'],'feasible');self.assertEqual(len(solved['lessons']),38)

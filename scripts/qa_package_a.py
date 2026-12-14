@@ -50,7 +50,7 @@ def run(engine, output, axe_path=None):
                 p.on('pageerror', lambda e: report['errors'].append(str(e)))
                 p.goto(f'http://127.0.0.1:{app.server_port}/')
                 p.locator('[data-action=login][data-id=teacher]').wait_for()
-                assert p.evaluate("""()=>{const b=document.querySelector('[data-action=landing-enter]');return !!b&&b.classList.contains('button--primary')&&getComputedStyle(b).getPropertyValue('--button-bg').trim()!==''&&[...document.styleSheets].some(s=>s.href?.endsWith('/heroui.css')&&s.cssRules.length>0)}"""), 'Official HeroUI stylesheet or primary button missing'
+                assert p.evaluate("""()=>{const b=document.querySelector('[data-action=landing-enter]'),s=getComputedStyle(b);return !!b&&b.classList.contains('bui-button')&&b.classList.contains('bg-button-primary')&&s.getPropertyValue('--color-background-full').trim()!==''&&s.backgroundImage.includes('linear-gradient')&&[...document.styleSheets].some(s=>s.href?.endsWith('/boardui.css')&&s.cssRules.length>0)&&![...document.styleSheets].some(s=>s.href?.endsWith('/heroui.css'))}"""), 'BoardUI tokens, native button recipe or single-theme contract missing'
                 if axe_path:
                     p.add_script_tag(path=str(axe_path))
                 def audit(label):
@@ -78,6 +78,20 @@ def run(engine, output, axe_path=None):
                         expect(p.locator('.sidebar [data-id=journal]')).to_have_attribute('aria-current','page')
                         expect(p.locator('.class-workspace')).to_be_visible()
                     expect(p.locator('h1')).to_be_visible()
+                def choose_context(control,value):
+                    field=p.locator('.sk-field-control:has(#'+control+')')
+                    trigger=field.locator('.sk-trigger')
+                    expect(trigger).to_be_visible()
+                    label=field.locator('#'+control+' option').evaluate_all('(xs,v)=>xs.find(o=>o.value===v).textContent',value)
+                    trigger.click()
+                    if field.locator('[data-boardui-react-root=Select]').count():
+                        menu=p.locator('.bui-field-popover')
+                        expect(menu).to_be_visible()
+                        menu.get_by_role('option',name=label,exact=True).click()
+                    else:
+                        field.locator('[data-sk-value="'+value+'"]').click()
+                    expect(p.locator('#'+control)).to_have_value(value)
+                shell_geometry={}
                 def reflow(label):
                     report['last_scenario']=label
                     for width in WIDTHS:
@@ -91,7 +105,15 @@ def run(engine, output, axe_path=None):
                         # Catch cross-library flex-basis explosions and clipped labels that horizontal reflow misses.
                         bad_fields=p.locator('.card>.choice-shell,.card>.field').evaluate_all("""xs=>xs.filter(e=>e.getClientRects().length&&e.querySelector('.sk-trigger')).flatMap(e=>{const r=e.getBoundingClientRect(),b=e.querySelector('.sk-trigger').getBoundingClientRect();return b.top-r.top>90?[{label:e.innerText.slice(0,80),gap:b.top-r.top}]:[]})""")
                         assert not bad_fields,(engine,label,width,'field layout',bad_fields)
+                        frame=p.evaluate("""()=>{const m=document.querySelector('#main'),t=document.querySelector('.topbar');if(!m||!t)return null;const r=m.getBoundingClientRect(),s=getComputedStyle(m),b=t.getBoundingClientRect();return [r.left+parseFloat(s.paddingLeft),r.right-parseFloat(s.paddingRight),b.height]}""")
+                        if frame:
+                            key=(p.locator('.layout').get_attribute('data-role'),width)
+                            old=shell_geometry.setdefault(key,frame)
+                            assert all(abs(a-b)<=2 for a,b in zip(old,frame)),(engine,label,width,'shell shifts',old,frame)
                         report['views'].append({'route':label,'width':width,'scroll':state['scroll']})
+                def field_geometry(label):
+                    collisions=p.evaluate("""()=>{const root=document.querySelector('#modal[open] .modalbody');if(!root)return [];const rows=[...root.querySelectorAll('.field')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[hidden]')&&!e.querySelector('.field'));const items=rows.map(e=>({label:e.textContent.trim().slice(0,55),r:e.getBoundingClientRect()})).filter(x=>x.r.width>0&&x.r.height>0);const out=[];for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];if(Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left)>2&&Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top)>2)out.push([a.label,b.label]);}return out}""")
+                    assert not collisions,(engine,label,'overlapping fields',collisions)
                 def dialog_geometry(label,kind):
                     for width,height in ((1440,900),(1024,768),(900,844),(390,844),(320,640)):
                         p.set_viewport_size({'width':width,'height':height})
@@ -107,6 +129,7 @@ def run(engine, output, axe_path=None):
                             else: assert abs(rect['x']-vx)<=2 and abs(rect['y']+rect['height']-(vy+vh))<=2,(label,width,'bottom sheet',rect)
                         elif kind=='search':
                             assert abs(rect['x']+rect['width']/2-(vx+vw/2))<=2,(engine,label,width,'search',rect,(vx,vy,vw,vh))
+                        field_geometry(label+'-'+str(width))
                         capture(label+'-'+str(width))
                     p.set_viewport_size({'width':1440,'height':900})
                 reflow('landing')
@@ -143,13 +166,51 @@ def run(engine, output, axe_path=None):
                         assert self_duplicate==0
                     for id in routes:
                         route(id)
-                        if id in ('today','people','plan','results','messages','settings','year','tools'):
+                        if id in ('today','people','plan','results','messages','announcements','settings','year','tools'):
                             audit(role+'-'+id)
-                        if id in ('today','people','plan','results','messages'):
+                        if id in ('today','people','plan','results','messages','announcements'):
                             capture(role+'-'+id+'-desktop')
+                        if id=='announcements':
+                            assert p.locator('.announcement-card').count()>0,(role,'empty public preview feed')
+                            assert p.locator('[data-action=publish-announcement]').count()==int(role=='director'),(role,'announcement permission')
+                        if id=='messages':
+                            assert p.locator('[data-action=msg-tab][data-id=announcements]').count()==0
+                            assert p.locator('.message-open').evaluate_all("xs=>xs.every(e=>S.messages.find(m=>m.id===e.dataset.id)?.kind!=='announcement')")
                         if role=='director' and id=='plan':
                             expect(p.locator('#group')).to_have_value('')
                             assert p.locator('.calendar-slot').evaluate_all('(xs)=>xs.reduce((n,x)=>n+Number(x.dataset.count),0)')==p.evaluate('S.schedule.length')
+                            # Actual user interactions must preserve the other independent selectors.
+                            values=[]
+                            for control in ('group','calendar-teacher','calendar-room'):
+                                field=p.locator('.sk-field-control:has(#'+control+')')
+                                value=field.locator('select option:not([value=""])').first.get_attribute('value')
+                                choose_context(control,value)
+                                values.append((control,value))
+                                for key,expected in values:
+                                    expect(p.locator('#'+key)).to_have_value(expected)
+                                    expect(p.locator('.sk-field-control:has(#'+key+') .sk-trigger')).to_contain_text(p.locator('#'+key+' option:checked').inner_text())
+                            for control,_ in reversed(values):
+                                field=p.locator('.sk-field-control:has(#'+control+')')
+                                choose_context(control,'')
+                                expect(p.locator('#'+control)).to_have_value('')
+                            assert p.locator('.calendar-slot').evaluate_all('(xs)=>xs.reduce((n,x)=>n+Number(x.dataset.count),0)')==p.evaluate('S.schedule.length')
+                            # Short context selects must be actual upstream components; long lists keep search.
+                            for key in ('group','calendar-teacher','calendar-room'):
+                                native=p.locator('#'+key)
+                                count=native.locator('option').count()
+                                field=p.locator('.sk-field-control:has(#'+key+')')
+                                if 0<count<=8:
+                                    trigger=field.locator('[data-boardui-react-root=Select] .bui-field-trigger')
+                                    expect(trigger).to_be_visible()
+                                    for width,height in ((1440,900),(390,844),(320,640)):
+                                        p.set_viewport_size({'width':width,'height':height})
+                                        trigger.click()
+                                        menu=p.locator('.bui-field-popover')
+                                        expect(menu).to_be_visible()
+                                        assert menu.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1}"),(engine,key,width,'BoardUI filter popover clipped')
+                                        p.keyboard.press('Escape')
+                                        expect(menu).to_be_hidden()
+                                    p.set_viewport_size({'width':1440,'height':900})
                         if role in ('director','secretary') and id=='year':
                             section=p.locator('[data-action=workspace-section][data-id="Zestawienia klasyfikacji"]')
                             if section.count():section.click()
@@ -248,11 +309,15 @@ def run(engine, output, axe_path=None):
                     p.locator('.schedule-desktop [data-action=lesson-detail]').first.click()
                 expect(p.locator('#lesson-host #modal.inline-workspace')).to_be_visible()
                 expect(p.locator('.lesson-attendance-panel')).to_be_visible()
+                lesson_geometry={}
                 for tab in ('lesson-detail','lesson-grades','lesson-materials','lesson-assessment'):
                     p.set_viewport_size({'width':1440,'height':900})
                     if tab!='lesson-detail':p.locator('.lesson-tabs [data-action="'+tab+'"]').click()
                     expect(p.locator('.lesson-tabs [data-action="'+tab+'"]')).to_have_attribute('aria-current','page')
                     expect(p.locator('.lesson-identity')).to_be_visible()
+                    if tab=='lesson-grades':
+                        expect(p.locator('.lesson-grade-panel')).to_be_visible()
+                        assert p.locator('.lesson-grade-row').count()==p.evaluate('ownedLesson(lessonRoute.id).student_ids.length')
                     for width,height in ((1440,900),(900,844),(390,844),(320,640)):
                         p.set_viewport_size({'width':width,'height':height})
                         bounds=p.locator('#lesson-host #modal').bounding_box()
@@ -260,15 +325,64 @@ def run(engine, output, axe_path=None):
                         assert p.locator('#lesson-host #modal').evaluate("e=>e.scrollWidth<=e.clientWidth+1"),(engine,tab,width,'lesson horizontal overflow')
                         assert p.locator('.lesson-tabs button').evaluate_all("xs=>xs.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44})"),(engine,tab,width,'lesson tabs')
                         if tab=='lesson-detail':
+                            rails=p.evaluate("""()=>{const r=document.querySelector('.lesson-chrome .lesson-identity').getBoundingClientRect(),b=document.querySelector('.lesson-topic-panel').getBoundingClientRect();return [Math.abs(r.left-b.left),Math.abs(r.right-b.right)]}""")
+                            assert max(rails)<=2,(engine,width,'lesson content rail',rails)
                             assert p.locator('.attendance-controls .status-btn').evaluate_all("xs=>xs.every(e=>{const r=e.getBoundingClientRect();return r.width>=44&&r.height>=44})"),(engine,width,'attendance targets')
+                        frame=p.evaluate("""()=>['#modal','#modal .modalhead','.lesson-chrome .lesson-identity','.lesson-chrome .lesson-tabs'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.x,r.y,r.width,r.height]})""")
+                        old=lesson_geometry.setdefault(width,frame)
+                        assert all(abs(a-b)<=2 for x,y in zip(old,frame) for a,b in zip(x,y)),(engine,tab,width,'lesson chrome shifts',old,frame)
+                        field_geometry(tab+'-'+str(width))
                         capture(tab+'-workspace-'+str(width))
+                        if width==320:
+                            p.evaluate("document.documentElement.dataset.large='true';document.documentElement.dataset.theme='dark'")
+                            field_geometry(tab+'-workspace-320-dark-large')
+                            capture(tab+'-workspace-320-dark-large')
+                            p.evaluate("document.documentElement.dataset.large='false';document.documentElement.dataset.theme='light'")
                     p.set_viewport_size({'width':1440,'height':900})
                     audit(tab+'-workspace')
                 p.locator('#modal .modalhead [data-action=close]').click()
                 expect(p.locator('#lesson-host')).to_be_hidden()
+                route('plan')
+                expect(p.locator('[data-boardui-react-root=Select] .bui-role-trigger')).to_be_visible()
+                assert p.evaluate("!!globalThis.SkedioBoardUIReact?.source && !!globalThis.SkedioBoardUIRecipes?.buttons")
+                assert p.locator('[data-boardui-rendered=Button]').count()>0
+                assert p.evaluate("!!globalThis.SkedioBoardUIRecipes?.fields?.input && !!globalThis.SkedioBoardUIRecipes?.fields?.textarea")
+                p.locator('.role-field .sk-trigger').click()
+                expect(p.locator('.bui-role-popover')).to_be_visible()
+                assert p.locator('.bui-role-popover').evaluate("""e=>{const r=e.getBoundingClientRect(),target=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(r.height/2,24));return e.contains(target)}"""),(engine,'role menu occluded')
+                p.keyboard.press('Escape')
+                expect(p.locator('.bui-role-popover')).to_be_hidden()
+                # Real React Aria selection must switch the actual app actor, not just its label.
+                p.locator('.role-field .sk-trigger').click()
+                p.locator('.bui-role-popover [role=option]').filter(has_text='Uczeń').first.click()
+                expect(p.locator('.layout')).to_have_attribute('data-role','student')
+                expect(p.locator('#role')).to_have_value('student')
+                switch('teacher')
+                route('settings')
+                p.locator('[data-action=settings-view][data-id=preferences]').click()
+                expect(p.locator('#prefs')).to_be_visible()
+                theme=p.locator('.sk-segments:has(select[name=theme]) [data-boardui-react-root=SegmentedControl]')
+                expect(theme).to_be_visible()
+                theme.locator('button[data-value=dark]').click()
+                expect(p.locator('select[name=theme]')).to_have_value('dark')
+                expect(theme.get_by_role('radio',name='Ciemny')).to_have_attribute('aria-checked','true')
+                theme.locator('button[data-value=light]').click()
+                expect(p.locator('select[name=theme]')).to_have_value('light')
+                expect(theme.get_by_role('radio',name='Jasny')).to_have_attribute('aria-checked','true')
+                expect(theme.get_by_role('radio',name='Ciemny')).to_have_attribute('aria-checked','false')
+                expect(p.locator('#prefs .bui-checkbox').first).to_be_visible()
+                assert p.locator('#prefs').evaluate("f=>new FormData(f).getAll('theme').length===1"), 'duplicate theme form control'
                 route('messages')
                 p.locator('[data-action=new-message]').click()
                 dialog_geometry('compose-message','drawer')
+                assert p.locator('.sk-field-control:has([name=to]) .sk-trigger').get_attribute('aria-invalid')!='true'
+                expect(p.locator('.file-picker')).to_be_visible()
+                expect(p.locator('#modal textarea[data-boardui-recipe=Textarea]').first).to_be_visible()
+                expect(p.locator('#modal input[data-boardui-recipe=Input]').first).to_be_visible()
+                p.locator('.file-picker input').set_input_files({'name':'test.txt','mimeType':'text/plain','buffer':b'Fikcyjny zalacznik'})
+                expect(p.locator('.file-selection')).to_have_text('test.txt')
+                p.locator('.file-picker input').set_input_files([])
+                expect(p.locator('.file-selection')).to_have_text('Nie wybrano plików')
                 trigger=p.locator('.sk-field-control:has([name=to]) .sk-trigger')
                 trigger.focus()
                 p.keyboard.press('Enter')
@@ -322,7 +436,7 @@ def run(engine, output, axe_path=None):
                     capture('gradebook-30x20-desktop')
                     p.evaluate('S=window.savedGradeProjection;render()')
                     route('messages')
-                    p.evaluate("""()=>{window.savedMessages=S.messages;const base=S.messages[0];S.messages=Array.from({length:1000},(_,i)=>({...base,id:'qa-msg-'+i,thread_id:'qa-thread-'+i,to:[S.me.id],from:S.contacts[0].id,title:'Rozmowa demonstracyjna '+i,body:'Treść testowa '+i,read_by:[],date:today()}));messageTab='inbox';messageSelected=null;viewFilters.messages='';render()}""")
+                    p.evaluate("""()=>{window.savedMessages=S.messages;const base=S.messages.find(m=>m.kind!=='announcement')||{};S.messages=Array.from({length:1000},(_,i)=>({...base,kind:'message',schoolwide:false,id:'qa-msg-'+i,thread_id:'qa-thread-'+i,to:[S.me.id],from:S.contacts[0].id,title:'Rozmowa demonstracyjna '+i,body:'Treść testowa '+i,read_by:[],date:today()}));messageTab='inbox';messageSelected=null;viewFilters.messages='';render()}""")
                     assert p.locator('.inbox-row').count()==1000
                     report['performance']['inbox_1000_ms']=measure(p)
                     p.locator('#message-filter').fill('Rozmowa demonstracyjna 999')
