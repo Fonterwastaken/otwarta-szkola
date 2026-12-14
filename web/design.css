@@ -914,3 +914,16 @@ input[type=checkbox],input[type=radio],progress{accent-color:var(--color-accent-
 .layout .bui-tabs>.bui-tab:focus-visible{outline-offset:-2px}
 .layout .tablewrap:focus-within{scroll-padding-inline:12px}
 @media(max-width:900px){.layout .inbox-tabs>.bui-tab{min-height:44px;flex:1 1 0;min-width:0;padding-inline:5px}.layout .inbox-tabs{width:100%}.layout .inbox-layout{min-width:0}}
+
+/* Final experience pass: compact, readable grade context and stable focus. */
+.lesson-grade-panel .lesson-section-actions{justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--separator)}
+.lesson-grade-panel .lesson-section-actions h3{margin:0 0 3px;font-size:1rem;font-weight:600}
+.lesson-grade-panel .lesson-section-actions .grow{min-width:0}
+.lesson-grade-panel .lesson-grade-row{align-items:center;padding-block:10px;gap:12px}
+.lesson-grade-recent{display:flex;align-items:center;gap:8px;margin-top:5px;min-width:0}
+.lesson-grade-recent .grade{flex:none;min-width:32px;min-height:28px;padding:4px 6px;max-width:90px;white-space:normal;overflow-wrap:anywhere}
+.lesson-grade-copy{display:grid;min-width:0;gap:1px;font-size:.82rem;line-height:1.35;color:var(--ink)}
+.lesson-grade-copy>span{overflow-wrap:anywhere}
+.lesson-grade-copy small{color:var(--sub);font-size:.75rem}
+.lesson-grade-row>.btn{flex:none;min-height:44px}
+@media(max-width:900px){.lesson-grade-panel .lesson-section-actions>.btn{width:100%;min-height:44px}.lesson-grade-panel .lesson-grade-row{gap:8px}.lesson-grade-row>.btn{max-width:42%;white-space:normal}.lesson-grade-recent .grade{max-width:60px}}

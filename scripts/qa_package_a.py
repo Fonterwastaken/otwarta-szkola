@@ -315,6 +315,9 @@ def run(engine, output, axe_path=None):
                     if tab!='lesson-detail':p.locator('.lesson-tabs [data-action="'+tab+'"]').click()
                     expect(p.locator('.lesson-tabs [data-action="'+tab+'"]')).to_have_attribute('aria-current','page')
                     expect(p.locator('.lesson-identity')).to_be_visible()
+                    if tab=='lesson-grades':
+                        expect(p.locator('.lesson-grade-panel')).to_be_visible()
+                        assert p.locator('.lesson-grade-row').count()==p.evaluate('ownedLesson(lessonRoute.id).student_ids.length')
                     for width,height in ((1440,900),(900,844),(390,844),(320,640)):
                         p.set_viewport_size({'width':width,'height':height})
                         bounds=p.locator('#lesson-host #modal').bounding_box()
