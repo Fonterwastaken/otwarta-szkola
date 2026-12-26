@@ -137,3 +137,7 @@ Eksport XML jest wewnętrzny i **nieoficjalny**. Oficjalne materiały: https://w
 ## v0.3 — hardening
 
 See [execution runbook](docs/DEPLOYMENT.md) and [current status](docs/STATUS.md). Run `python release_check.py` for local checks and `python release_check.py --full` for full checks in a configured environment. OIDC, PostgreSQL, encrypted backups and CP-SAT are optional and require dependencies. All modes remain synthetic. Previous status retained in `docs/STATUS-v0.2.md`.
+
+## Licensing
+
+Original project software and verification code: [Apache-2.0](LICENSE). Original project-authored research text, diagrams, and documentation for which the project controls rights: [CC BY 4.0](CONTENT-LICENSE.md). Third-party works and imported material retain their own licenses and attribution; see [NOTICE](NOTICE). Licensing is not independent validation or a publication-status change.

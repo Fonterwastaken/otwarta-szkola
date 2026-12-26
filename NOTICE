@@ -1,0 +1,9 @@
+otwarta-szkola
+Copyright 2026 Konrad Spyrka and project contributors.
+
+Original software and verification code are licensed under Apache-2.0, to the extent the project controls the applicable rights. Original project-authored research text, diagrams, and documentation are separately available under CC BY 4.0 as described in CONTENT-LICENSE.md.
+
+Third-party notices and scope:
+The bundled HeroUI, Tailwind CSS and tw-animate-css distribution remains under the MIT notices recorded in THIRD_PARTY_HEROUI.md. External curriculum documents, school records, third-party branding and other imported material are not relicensed. This source grant does not authorize processing actual pupil data or operating a production school journal.
+
+Do not remove applicable upstream notices. No license to material not controlled by the project is asserted. Existing research, validation and release limitations remain unchanged.
